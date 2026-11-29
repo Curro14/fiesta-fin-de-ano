@@ -328,6 +328,35 @@ figcaption { color: var(--muted); font-size: var(--step-small); margin-top: 10px
 }
 
 /* ============================================================
+   PORTADA SENCILLA — info + formulario
+   ============================================================ */
+.simple .portada { min-height: 100svh; grid-template-columns: minmax(0, 640px); justify-content: center; place-items: stretch; align-content: start; gap: 28px; }
+.simple .portada .noche { position: fixed; }
+.simple .tarjeta, .simple .hoja { width: 100%; }
+.simple .tarjeta { gap: 28px; }
+.simple .tarjeta h1 { font-size: clamp(3rem, 2rem + 6vw, 6rem); }
+.info { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 20px 32px; padding-top: 24px; background: var(--perf) repeat-x 0 0 / 14px 14px; }
+.info dt { color: var(--paper-muted); font-size: var(--step-small); margin-bottom: 6px; }
+.info dd { margin: 0; font-size: var(--step-body); line-height: 1.35; }
+.info dd b { font-weight: 600; }
+.info a { display: inline-block; margin-top: 8px; font-weight: 600; }
+.simple .hoja { margin: 0; grid-column: auto; }
+.simple .hoja h2 { margin-bottom: 32px; }
+.simple .grupo { margin-top: 36px; }
+.simple .grupo > legend { margin-bottom: 14px; }
+.simple .hoja .enviar { margin-top: 32px; }
+.credito { color: var(--muted); font-size: var(--step-small); text-align: center; }
+@media (max-width: 560px) {
+  .info { grid-template-columns: 1fr; }
+  .simple .hoja { padding: 32px 20px; }
+}
+
+/* Aviso de Bizum en grupo */
+.aviso-grupo { background: var(--warn); color: var(--paper-ink); padding: 16px 18px; margin-top: 8px; }
+.aviso-grupo b { display: block; font-size: var(--step-lead); line-height: 1.15; margin-bottom: 6px; }
+.aviso-grupo p + p { margin-top: 8px; }
+
+/* ============================================================
    PÁGINA DE ENTRADA
    ============================================================ */
 .pagina-entrada { min-height: 100svh; padding: clamp(24px, 6vh, 64px) var(--margin) 64px; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 32px; position: relative; isolation: isolate; }

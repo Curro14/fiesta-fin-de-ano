@@ -84,7 +84,8 @@ async function cargar() {
         <div class="texto">
           <h1>Falta tu Bizum</h1>
           <p class="estado">Pendiente de pago</p>
-          <p>En cuanto veamos los ${p.precio} € con tu concepto, esta misma página se convierte en tu entrada con QR. No hace falta recargar.</p>
+          <p>Haz el Bizum a cualquiera de los números de aquí. En cuanto lo veamos, esta misma página se convierte en tu entrada con QR. No hace falta recargar.</p>
+          <p><strong>Si venís en grupo, un solo Bizum por todo el grupo</strong>, nada de Bizums individuales.</p>
           <p>Tu pedido: ${copa(d, ev)}${d.comentarios ? `. “${esc(d.comentarios)}”` : ''}</p>
           <div class="mi-enlace">
             <p class="muted">Tu enlace personal</p>
@@ -92,12 +93,16 @@ async function cargar() {
           </div>
         </div>
         <div class="recibo">
-          <h3>Bizum a cualquiera de estos</h3>
+          <div class="aviso-grupo" role="note">
+            <b>Nada de Bizums individuales</b>
+            <p>Si venís en grupo, <strong>un solo Bizum para todo el grupo</strong> (${p.precio} € por persona). En el concepto, poned quiénes sois; si no cabe, mandad los nombres por WhatsApp a ese mismo número.</p>
+            <p>Si vienes solo, un Bizum de ${p.precio} €.</p>
+          </div>
+          <h3>Bizum a cualquiera de estos números</h3>
           ${(p.organizadores || []).map(o => `<div class="copiable"><span style="flex:none;width:5.5em">${esc(o.nombre)}</span><code style="flex:1">${esc(o.bizum)}</code><button class="btn tinta mini" data-copiar="${esc(o.bizum.replace(/\s/g, ''))}">Copiar</button></div>`).join('')}
-          <h3>Con este concepto</h3>
+          <h3>Concepto</h3>
+          <p style="color:var(--paper-muted);margin-top:8px">El tuyo es este. En grupo, añadid los nombres de los demás.</p>
           <div class="copiable"><code>${esc(concepto)}</code><button class="btn tinta mini" data-copiar="${esc(concepto)}">Copiar</button></div>
-          <h3>¿Venís en grupo?</h3>
-          <p style="color:var(--paper-muted);margin-top:8px">Juntad el dinero y mandad un solo Bizum (${p.precio} € por persona) a uno de los organizadores. Poned en el concepto los códigos o nombres de todos, o escribid por WhatsApp a ese mismo número diciendo de quiénes es.</p>
           ${p.iban ? `<h3>O por transferencia</h3><div class="copiable"><code>${esc(p.iban)}</code><button class="btn tinta mini" data-copiar="${esc(p.iban.replace(/\s/g, ''))}">Copiar</button></div>` : ''}
           <h3>Y el día de la fiesta</h3>
           <div class="linea"><span class="q">Enseñas el QR</span><span class="puntos"></span><span class="v">1:30–2:00</span></div>
