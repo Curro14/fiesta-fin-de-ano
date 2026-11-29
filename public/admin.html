@@ -107,7 +107,7 @@ function whatsapp(i) {
   const tel = i.telefono.replace(/\D/g, '');
   const num = tel.length === 9 ? '34' + tel : tel;
   const txt = i.estado === 'pagado'
-    ? `¡Hola ${i.nombre.split(' ')[0]}! 🎉 Hemos recibido tu pago.\n\nEsta es tu entrada para ${evento.evento.nombre}, con tu código QR:\n${i.enlace}\n\nGuárdala (haz una captura del QR), porque es lo que tendrás que enseñar para entrar: ${evento.evento.lugar}, de 1:30 a 2:00. ¡Nos vemos en Nochevieja!`
+    ? `¡Hola ${i.nombre.split(' ')[0]}! 🎉 Hemos recibido tu pago.\n\nEsta es tu entrada para ${evento.evento.nombre}, con tu código QR:\n${i.enlace}\n\nGuárdala (haz una captura del QR), porque es lo que tendrás que enseñar para entrar: ${evento.evento.lugar}, a partir de la 1:30. ¡Nos vemos en Nochevieja!`
     : `¡Hola ${i.nombre.split(' ')[0]}! Te recuerdo el Bizum de ${evento.pago.precio} € para ${evento.evento.nombre}, con tu nombre en el concepto. Puedes mandarlo a cualquiera de estos números: ${(evento.pago.organizadores || []).map(o => `${o.nombre} ${o.bizum}`).join(', ')}. Si venís en grupo, un solo Bizum para todos con los nombres en el concepto.`;
   return `https://wa.me/${num}?text=${encodeURIComponent(txt)}`;
 }

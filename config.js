@@ -9,7 +9,7 @@ export default {
     nombre: 'Fiesta de Fin de Año 2026',
     fecha: 'Nochevieja, jueves 31 de diciembre',
     hora: '1:30',
-    horario: 'Entrada de 1:30 a 2:00 · cierre a las 6:00',
+    horario: 'Entrada a partir de la 1:30 · cierre a las 6:00',
     // Apertura de puertas (para la cuenta atrás)
     apertura: '2027-01-01T01:30:00+01:00',
     lugar: 'Sala Dalí',
