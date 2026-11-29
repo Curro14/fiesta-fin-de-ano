@@ -3,9 +3,9 @@
 ## Cómo funciona
 
 1. **El invitado** entra en la web, pone su nombre, teléfono y qué va a beber.
-2. Le sale una **página personal** con los Bizums de los organizadores, el importe (30 €) y un **concepto único** (ej. `FA-WU48 Laura Pérez`) para que sepas quién te ha pagado.
-3. El organizador que lo recibe ve el Bizum en su banco, entras al **panel** (`/admin`) y pulsas **Marcar pagado**. Te ofrece mandarle la entrada por WhatsApp con un clic.
-4. En ese momento, en la página del invitado aparece su **entrada con QR** (se actualiza sola). Puede descargarla como imagen.
+2. Le sale una página con los Bizums de los organizadores y el importe (30 €). Pone su nombre en el concepto; si van en grupo, un solo Bizum para todos con los nombres (o por WhatsApp).
+3. El organizador que lo recibe entra al **panel** (`/admin`) y pulsa **Marcar pagado y enviar entrada**: se abre WhatsApp en el chat de esa persona con el mensaje ya escrito («esta es tu entrada, guárdala para entrar» + enlace al QR). Solo hay que darle a Enviar.
+4. En el enlace aparece su **entrada con QR**, que puede guardar como imagen.
 5. **En la puerta**, abres `/puerta` en el móvil, activas la cámara y escaneas. Pantalla verde = adelante; naranja = ya usada; roja = no válida. Si no lee el QR, se escribe el código `FA-XXXX`.
 
 El panel también te calcula la **lista de la compra** (botellas, refrescos, hielo y vasos) y te deja exportar los invitados a Excel.

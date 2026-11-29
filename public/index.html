@@ -84,7 +84,7 @@ fetch('/api/evento').then(r => r.json()).then(e => {
   $('#mapa').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([ev.lugar, ev.direccion].filter(Boolean).join(', '));
 
   $('#bebidas').innerHTML = e.bebidas.map(b => linea({ ...b, grupo: 'bebidas' })).join('');
-  $('#refrescos').innerHTML = [...e.refrescos, { id: '', nombre: 'Nada, solo' }].map(b => linea({ ...b, grupo: 'refrescos' })).join('');
+  $('#refrescos').innerHTML = e.refrescos.map(b => linea({ ...b, grupo: 'refrescos' })).join('');
 
   if (e.plazasLibres === 0) {
     $('#form').innerHTML = '<h2>Aforo completo</h2><p class="nota">Ya no quedan plazas. Gracias por querer venir.</p>';

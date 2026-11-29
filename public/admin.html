@@ -107,8 +107,8 @@ function whatsapp(i) {
   const tel = i.telefono.replace(/\D/g, '');
   const num = tel.length === 9 ? '34' + tel : tel;
   const txt = i.estado === 'pagado'
-    ? `¡Hola ${i.nombre.split(' ')[0]}! Pago recibido. Aquí tienes tu entrada para ${evento.evento.nombre}: ${i.enlace}`
-    : `¡Hola ${i.nombre.split(' ')[0]}! Te recuerdo el Bizum de ${evento.pago.precio} € para ${evento.evento.nombre}, con el concepto "${i.codigo}". Puedes mandarlo a cualquiera de los organizadores: ${(evento.pago.organizadores || []).map(o => `${o.nombre} ${o.bizum}`).join(', ')}. Si venís en grupo, haced un solo Bizum y decidnos de quiénes es. Tu enlace: ${i.enlace}`;
+    ? `¡Hola ${i.nombre.split(' ')[0]}! 🎉 Hemos recibido tu pago.\n\nEsta es tu entrada para ${evento.evento.nombre}, con tu código QR:\n${i.enlace}\n\nGuárdala (haz una captura del QR), porque es lo que tendrás que enseñar para entrar: ${evento.evento.lugar}, de 1:30 a 2:00. ¡Nos vemos en Nochevieja!`
+    : `¡Hola ${i.nombre.split(' ')[0]}! Te recuerdo el Bizum de ${evento.pago.precio} € para ${evento.evento.nombre}, con tu nombre en el concepto. Puedes mandarlo a cualquiera de estos números: ${(evento.pago.organizadores || []).map(o => `${o.nombre} ${o.bizum}`).join(', ')}. Si venís en grupo, un solo Bizum para todos con los nombres en el concepto.`;
   return `https://wa.me/${num}?text=${encodeURIComponent(txt)}`;
 }
 
@@ -129,8 +129,8 @@ function pintarFilas() {
       <td><span class="etiqueta ${i.estado}">${{pendiente:"Pendiente",pagado:"Pagado",cancelado:"Cancelado"}[i.estado]}</span>
         ${i.checkinEn ? `<div style="margin-top:4px"><span class="etiqueta dentro">Dentro ${new Date(i.checkinEn).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span></div>` : ''}</td>
       <td><div class="acciones">
-        ${i.estado !== 'pagado' ? `<button class="btn mini" data-accion="pagado" data-id="${i.id}">Marcar pagado</button>` : `<button class="btn suave mini" data-accion="pendiente" data-id="${i.id}">Deshacer pago</button>`}
-        <a class="btn suave mini" href="${whatsapp(i)}" target="_blank" rel="noopener">WhatsApp</a>
+        ${i.estado !== 'pagado' ? `<button class="btn mini" data-accion="pagado" data-id="${i.id}">Marcar pagado y enviar entrada</button>` : `<button class="btn suave mini" data-accion="pendiente" data-id="${i.id}">Deshacer pago</button>`}
+        <a class="btn suave mini" href="${whatsapp(i)}" target="_blank" rel="noopener">${i.estado === 'pagado' ? 'Reenviar entrada' : 'Recordar pago'}</a>
         <a class="btn suave mini" href="${i.enlace}" target="_blank">Ver entrada</a>
         ${i.estado !== 'cancelado' ? `<button class="btn peligro mini" data-accion="cancelado" data-id="${i.id}">Cancelar</button>` : `<button class="btn peligro mini" data-accion="borrar" data-id="${i.id}">Eliminar</button>`}
       </div></td>
@@ -145,11 +145,10 @@ $('#filas').addEventListener('click', async e => {
   if (a === 'cancelado' && !confirm(`¿Cancelar la inscripción de ${i.nombre}? Su entrada dejará de valer.`)) return;
   if (a === 'borrar' && !confirm(`¿Eliminar definitivamente a ${i.nombre}? No se puede deshacer.`)) return;
   b.disabled = true;
+  // Se abre WhatsApp en el mismo clic (si se espera a la respuesta, el navegador bloquea la ventana)
+  if (a === 'pagado') window.open(whatsapp({ ...i, estado: 'pagado' }), '_blank');
   if (a === 'borrar') await api('/api/admin/inscripciones/' + i.id, { method: 'DELETE' });
   else await api('/api/admin/inscripciones/' + i.id, { method: 'PATCH', body: JSON.stringify({ estado: a }) });
-  if (a === 'pagado' && confirm(`Pago de ${i.nombre} confirmado. ¿Le mandas su entrada por WhatsApp?`)) {
-    window.open(whatsapp({ ...i, estado: 'pagado' }), '_blank');
-  }
   cargar();
 });
 

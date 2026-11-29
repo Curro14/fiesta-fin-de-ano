@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cartel · Fin de Año 2026</title>
+<link href="https://api.fontshare.com/v2/css?f[]=erode@400,500,600,700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #161c1a; --paper: #e3e2da; --paper-2: #d2d2c7; --ink: #161c1a; --muted: #4b524e;
+    --rojo: #e2384d;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { background: var(--bg); }
+  body { font-family: Erode, Georgia, serif; color: var(--paper); -webkit-font-smoothing: antialiased; }
+
+  html, body { width: 1080px; height: 1350px; overflow: hidden; }
+  .cartel { width: 1080px; height: 1350px; position: relative; overflow: hidden; background: var(--bg);
+    display: flex; flex-direction: column; justify-content: flex-end; padding: 0 40px 40px; }
+
+  /* Foto del DJ */
+  .foto { position: absolute; inset: 0 0 auto 0; height: 820px; }
+  .foto img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; filter: saturate(1.05) contrast(1.04); }
+  .foto::after { content: ''; position: absolute; inset: 0;
+    background:
+      linear-gradient(180deg, rgba(22,28,26,.55) 0%, rgba(22,28,26,0) 22%),
+      linear-gradient(0deg, rgba(22,28,26,1) 0%, rgba(22,28,26,.85) 14%, rgba(22,28,26,0) 48%); }
+
+  /* Cabecera */
+  .arriba { position: absolute; top: 56px; left: 64px; right: 64px; display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 30px; font-weight: 600; letter-spacing: .01em; }
+  .arriba .edicion { font-weight: 400; opacity: .85; }
+
+  /* DJ */
+  .dj { position: relative; padding: 0 24px; margin-bottom: 40px; }
+  .dj .etq { display: inline-block; background: var(--rojo); color: #fff; font-size: 26px; font-weight: 600; padding: 8px 16px 6px; letter-spacing: .04em; text-transform: uppercase; }
+  .dj h2 { font-size: 124px; font-weight: 500; letter-spacing: -0.035em; line-height: .9; margin-top: 18px; }
+
+  /* Tarjeta de papel */
+  .tarjeta { position: relative; background: var(--paper); color: var(--ink); padding: 38px 44px 28px; }
+  .tarjeta::before { content: ''; position: absolute; top: -14px; left: 0; right: 0; height: 14px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14'%3E%3Ccircle cx='14' cy='14' r='14' fill='%23e3e2da'/%3E%3C/svg%3E") repeat-x 0 0 / 28px 14px; }
+  .tarjeta h1 { font-size: 92px; font-weight: 500; letter-spacing: -0.04em; line-height: .9; display: flex; justify-content: space-between; align-items: baseline; }
+  .tarjeta h1 .ano { font-weight: 400; color: var(--muted); }
+
+  .datos { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px 40px; margin-top: 24px; padding-top: 24px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Ccircle cx='7' cy='7' r='3' fill='%23161c1a'/%3E%3C/svg%3E") repeat-x 0 0 / 14px 14px; }
+  .dato dt { font-size: 20px; color: var(--muted); letter-spacing: .02em; margin-bottom: 4px; }
+  .dato dd { margin: 0; font-size: 28px; line-height: 1.18; }
+  .dato dd b { font-weight: 600; }
+
+  .pie { margin-top: 26px; display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    background: var(--ink); color: var(--paper); padding: 22px 28px; }
+  .pie .cta { font-size: 34px; font-weight: 600; letter-spacing: -0.01em; }
+  .pie .cta span { color: var(--rojo); }
+  .pie .nota { font-size: 22px; text-align: right; opacity: .8; line-height: 1.3; }
+</style>
+</head>
+<body>
+<div class="cartel">
+  <div class="foto"><img src="dj-santiguti.jpg" alt="DJ Santiguti pinchando"></div>
+
+  <div class="arriba">
+    <span>Nochevieja 2026</span>
+    <span class="edicion">Segunda edición</span>
+  </div>
+
+  <div class="dj">
+    <span class="etq">A los platos</span>
+    <h2>DJ Santiguti</h2>
+  </div>
+
+  <div class="tarjeta">
+    <h1><span>Fin de Año</span><span class="ano">2026</span></h1>
+    <dl class="datos">
+      <div class="dato"><dt>Cuándo</dt><dd><b>Jueves 31 de diciembre</b><br>Entrada de 1:30 a 2:00<br>Cierre a las 6:00</dd></div>
+      <div class="dato"><dt>Dónde</dt><dd><b>Sala Dalí</b><br>C/ Cardenal Bueno<br>Monreal, 56</dd></div>
+      <div class="dato"><dt>Entrada</dt><dd><b>30 €</b> con barra libre<br>de primeras marcas</dd></div>
+      <div class="dato"><dt>Aforo</dt><dd><b>120 personas</b><br>cuando se llene, se cierra</dd></div>
+    </dl>
+    <div class="pie">
+      <p class="cta">Apúntate en el enlace <span>→</span></p>
+      <p class="nota">Elige tu bebida<br>y paga por Bizum</p>
+    </div>
+  </div>
+</div>
+</body>
+</html>

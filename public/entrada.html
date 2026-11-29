@@ -68,44 +68,30 @@ async function cargar() {
         </div>
       </article>
       <div class="bajo-boleto">
-        <p>Enséñalo en la puerta de ${esc(e.lugar)}, de 1:30 a 2:00, con el brillo alto. Es personal y vale para una sola entrada. Haz una captura por si te quedas sin cobertura.</p>
+        <p><strong>Esta es tu entrada.</strong> Guárdala (haz una captura o pulsa «Guardar como imagen») y enséñala en la puerta de ${esc(e.lugar)}, de 1:30 a 2:00. Es personal y vale para una sola persona.</p>
         <div class="acciones">
           <button class="btn papel mini" id="descargar">Guardar como imagen</button>
-          <button class="btn suave mini" id="copiar">Copiar mi enlace</button>
         </div>
       </div>`;
   } else if (d.estado === 'cancelado') {
     html += `<div class="pendiente-wrap"><div class="texto"><h1>Inscripción cancelada</h1><p>Esta entrada ya no vale. Si crees que es un error, escribe a la organización.</p></div></div>`;
   } else {
-    const concepto = `${d.codigo} ${d.nombre}`;
     html += `
-      ${nueva ? `<p class="recien">Ya estás en la lista, ${esc(d.nombre.split(' ')[0])}. Guarda este enlace: aquí aparecerá tu entrada.</p>` : ''}
+      ${nueva ? `<p class="recien">¡Ya estás apuntado, ${esc(d.nombre.split(' ')[0])}!</p>` : ''}
       <div class="pendiente-wrap">
         <div class="texto">
-          <h1>Falta tu Bizum</h1>
-          <p class="estado">Pendiente de pago</p>
-          <p>Haz el Bizum a cualquiera de los números de aquí. En cuanto lo veamos, esta misma página se convierte en tu entrada con QR. No hace falta recargar.</p>
-          <p><strong>Si venís en grupo, un solo Bizum por todo el grupo</strong>, nada de Bizums individuales.</p>
-          <p>Tu pedido: ${copa(d, ev)}${d.comentarios ? `. “${esc(d.comentarios)}”` : ''}</p>
-          <div class="mi-enlace">
-            <p class="muted">Tu enlace personal</p>
-            <div class="copiable"><span>${esc(d.enlace)}</span><button class="btn mini" id="copiar">Copiar</button></div>
-          </div>
+          <h1>Ahora, el Bizum</h1>
+          <p>Manda ${p.precio} € por Bizum a cualquiera de estos números y pon tu nombre en el concepto.</p>
+          <p>Cuando lo veamos, <strong>te mandamos tu entrada con el QR por WhatsApp</strong>. No tienes que hacer nada más.</p>
         </div>
         <div class="recibo">
           <div class="aviso-grupo" role="note">
             <b>Nada de Bizums individuales</b>
-            <p>Si venís en grupo, <strong>un solo Bizum para todo el grupo</strong> (${p.precio} € por persona). En el concepto, poned quiénes sois; si no cabe, mandad los nombres por WhatsApp a ese mismo número.</p>
-            <p>Si vienes solo, un Bizum de ${p.precio} €.</p>
+            <p>Si venís en grupo, <strong>un solo Bizum para todo el grupo</strong> (${p.precio} € por persona). En el concepto, poned los nombres de todos; si no caben, mandadlos por WhatsApp a ese mismo número.</p>
           </div>
           <h3>Bizum a cualquiera de estos números</h3>
           ${(p.organizadores || []).map(o => `<div class="copiable"><span style="flex:none;width:5.5em">${esc(o.nombre)}</span><code style="flex:1">${esc(o.bizum)}</code><button class="btn tinta mini" data-copiar="${esc(o.bizum.replace(/\s/g, ''))}">Copiar</button></div>`).join('')}
-          <h3>Concepto</h3>
-          <p style="color:var(--paper-muted);margin-top:8px">El tuyo es este. En grupo, añadid los nombres de los demás.</p>
-          <div class="copiable"><code>${esc(concepto)}</code><button class="btn tinta mini" data-copiar="${esc(concepto)}">Copiar</button></div>
           ${p.iban ? `<h3>O por transferencia</h3><div class="copiable"><code>${esc(p.iban)}</code><button class="btn tinta mini" data-copiar="${esc(p.iban.replace(/\s/g, ''))}">Copiar</button></div>` : ''}
-          <h3>Y el día de la fiesta</h3>
-          <div class="linea"><span class="q">Enseñas el QR</span><span class="puntos"></span><span class="v">1:30–2:00</span></div>
           <div class="total"><span>Entrada con barra libre</span><span>${p.precio} €</span></div>
         </div>
       </div>`;
@@ -113,7 +99,6 @@ async function cargar() {
   }
 
   $('#app').innerHTML = html;
-  $('#copiar')?.addEventListener('click', ev => copiar(d.enlace, ev.target));
   document.querySelectorAll('[data-copiar]').forEach(b => b.addEventListener('click', () => copiar(b.dataset.copiar, b)));
   $('#descargar')?.addEventListener('click', () => descargarQR(d));
 }
