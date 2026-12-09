@@ -103,7 +103,7 @@ async function validar(valor) {
     const e = ESTILOS[r.resultado];
     ultimoId = r.resultado === 'ok' ? r.id : null;
     $('#resultado').className = 'resultado visible ' + r.resultado;
-        $('#rTitulo').textContent = e.titulo;
+    $('#rTitulo').textContent = r.resultado === 'pendiente' && /formulario/.test(r.mensaje || '') ? 'Falta formulario' : e.titulo;
     $('#rNombre').textContent = r.nombre || '';
     $('#rDetalle').textContent = r.resultado === 'usada'
       ? `${r.mensaje} a las ${new Date(r.checkinEn).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · ${r.codigo}`
