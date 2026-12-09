@@ -66,6 +66,8 @@ export default {
       bebidas: i.bebidas, refrescos: i.refrescos, consumo: i.consumo,
       comentarios: i.comentarios, creado: i.creado, checkinEn: i.checkinEn || null,
       enlace: enlace(i.token),
+      // Pagado pero aún sin elegir bebida (inscripciones del flujo nuevo)
+      faltaFormulario: i.estado === 'pagado' && !i.bebidas.length,
     });
     const activas = async () => (await db.prepare("SELECT COUNT(*) AS n FROM inscripciones WHERE estado != 'cancelado'").first()).n;
     const ruta = `${request.method} ${pathname}`;
@@ -83,8 +85,8 @@ export default {
       if (nombre.length < 2) return json({ error: 'Pon tu nombre y apellido.' }, 400);
       if (!/^[+\d][\d\s-]{6,}$/.test(telefono)) return json({ error: 'Pon un teléfono válido.' }, 400);
       const ids = (arr, lista) => (Array.isArray(arr) ? arr : []).filter(id => lista.some(x => x.id === id));
+      // Flujo nuevo: primero nombre, teléfono y Bizum; las bebidas se eligen después de pagar
       const bebidas = ids(b.bebidas, config.bebidas).slice(0, 1);
-      if (!bebidas.length) return json({ error: 'Elige qué vas a beber.' }, 400);
       const tel = telefono.replace(/\D/g, '');
       const repetida = await db.prepare("SELECT token FROM inscripciones WHERE estado != 'cancelado' AND telnorm = ?").bind(tel).first();
       if (repetida) return json({ error: 'Ya hay una inscripción con ese teléfono.', enlace: `/entrada/${repetida.token}` }, 409);
@@ -112,9 +114,25 @@ export default {
       const i = fila(await db.prepare('SELECT * FROM inscripciones WHERE token = ?').bind(pathname.split('/').pop()).first());
       if (!i) return json({ error: 'Entrada no encontrada' }, 404);
       const datos = publico(i);
-      if (i.estado === 'pagado') datos.qr = await QRCode.toString(datos.enlace, { type: 'svg', errorCorrectionLevel: 'M', margin: 1 });
+      if (i.estado === 'pagado' && !datos.faltaFormulario) datos.qr = await QRCode.toString(datos.enlace, { type: 'svg', errorCorrectionLevel: 'M', margin: 1 });
       datos.admin = await esAdmin();
       return json(datos);
+    }
+
+    let f = /^\/api\/entrada\/([a-f0-9]{32})\/formulario$/.exec(pathname);
+    if (f && request.method === 'POST') {
+      const b = await cuerpo();
+      const ids = (arr, lista) => (Array.isArray(arr) ? arr : []).filter(id => lista.some(x => x.id === id));
+      const bebidas = ids(b.bebidas, config.bebidas).slice(0, 1);
+      if (!bebidas.length) return json({ error: 'Elige qué vas a beber.' }, 400);
+      const i = await db.prepare('SELECT estado FROM inscripciones WHERE token = ?').bind(f[1]).first();
+      if (!i) return json({ error: 'Entrada no encontrada' }, 404);
+      if (i.estado !== 'pagado') return json({ error: 'Todavía no hemos confirmado tu pago.' }, 409);
+      const r = await db.prepare(`UPDATE inscripciones SET bebidas = ?, refrescos = ?, comentarios = ?
+        WHERE token = ? AND estado = 'pagado' AND bebidas = '[]'`)
+        .bind(JSON.stringify(bebidas), JSON.stringify(ids(b.refrescos, config.refrescos).slice(0, 1)), limpiar(b.comentarios, 500), f[1]).run();
+      if (!r.meta.changes) return json({ error: 'Este formulario ya está rellenado.' }, 409);
+      return json({ ok: true });
     }
 
     // ----- sesión -----
@@ -178,11 +196,12 @@ export default {
       }));
       const pagados = todas.filter(i => i.estado === 'pagado').length;
       const pendientes = todas.filter(i => i.estado === 'pendiente').length;
+      const sinFormulario = todas.filter(i => i.estado === 'pagado' && !i.bebidas.length).length;
       return json({
         personas: lista.length, soloPagados,
         bebidas: redondear(bebidas), refrescos: redondear(refrescos),
         totales: {
-          inscritos: todas.length, pagados, pendientes,
+          inscritos: todas.length, pagados, pendientes, sinFormulario,
           dentro: todas.filter(i => i.checkinEn).length,
           recaudado: pagados * config.pago.precio,
           porCobrar: pendientes * config.pago.precio,
@@ -216,6 +235,7 @@ export default {
       const base = { nombre: i.nombre, codigo: i.codigo, id: i.id };
       if (i.estado === 'cancelado') return json({ ...base, resultado: 'invalida', mensaje: 'Inscripción cancelada' });
       if (i.estado !== 'pagado') return json({ ...base, resultado: 'pendiente', mensaje: 'Pago pendiente' });
+      if (i.bebidas === '[]') return json({ ...base, resultado: 'pendiente', mensaje: 'Pagado, pero falta el formulario de bebida' });
       const ahora = new Date().toISOString();
       // Atómico: solo la primera lectura de este QR consigue marcar la entrada
       const r = await db.prepare('UPDATE inscripciones SET checkinEn = ? WHERE id = ? AND checkinEn IS NULL').bind(ahora, i.id).run();

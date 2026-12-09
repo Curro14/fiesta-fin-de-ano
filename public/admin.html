@@ -106,7 +106,10 @@ const nombreDe = (l, id) => (l.find(x => x.id === id) || {}).nombre || id;
 function whatsapp(i) {
   const tel = i.telefono.replace(/\D/g, '');
   const num = tel.length === 9 ? '34' + tel : tel;
-  const txt = i.estado === 'pagado'
+  const nombre = i.nombre.split(' ')[0];
+  const txt = i.estado === 'pagado' && !i.bebidas.length
+    ? `¡Hola ${nombre}! 🎉 Hemos recibido tu pago para ${evento.evento.nombre}.\n\nÚltimo paso: entra aquí y dinos qué vas a beber:\n${i.enlace}\n\nEn cuanto lo rellenes te sale tu entrada con el código QR. Guárdala (haz una captura), porque es lo que tendrás que enseñar para entrar.`
+    : i.estado === 'pagado'
     ? `¡Hola ${i.nombre.split(' ')[0]}! 🎉 Hemos recibido tu pago.\n\nEsta es tu entrada para ${evento.evento.nombre}, con tu código QR:\n${i.enlace}\n\nGuárdala (haz una captura del QR), porque es lo que tendrás que enseñar para entrar: ${evento.evento.lugar}, a partir de la 1:30. ¡Nos vemos en Nochevieja!`
     : `¡Hola ${i.nombre.split(' ')[0]}! Te recuerdo el Bizum de ${evento.pago.precio} € para ${evento.evento.nombre}, con tu nombre en el concepto. Puedes mandarlo a cualquiera de estos números: ${(evento.pago.organizadores || []).map(o => `${o.nombre} ${o.bizum}`).join(', ')}. Si venís en grupo, un solo Bizum para todos con los nombres en el concepto.`;
   return `https://wa.me/${num}?text=${encodeURIComponent(txt)}`;
@@ -125,12 +128,14 @@ function pintarFilas() {
       <td><b>${esc(i.nombre)}</b><div class="sub">${esc(i.codigo)} · ${esc(i.telefono)}${i.email ? ' · ' + esc(i.email) : ''}</div>
         ${i.comentarios ? `<div class="sub" style="margin-top:4px;color:var(--ink)">“${esc(i.comentarios)}”</div>` : ''}</td>
       <td>${esc(i.bebidas.map(id => nombreDe(evento.bebidas, id)).join(', '))}
+        ${!i.bebidas.length ? `<span class="sub">Sin elegir</span>` : ''}
         ${i.refrescos.length ? `<div class="sub">con ${esc(i.refrescos.map(id => nombreDe(evento.refrescos, id)).join(', '))}</div>` : ''}</td>
       <td><span class="etiqueta ${i.estado}">${{pendiente:"Pendiente",pagado:"Pagado",cancelado:"Cancelado"}[i.estado]}</span>
+        ${i.faltaFormulario ? `<div style="margin-top:4px"><span class="etiqueta pendiente">Falta elegir bebida</span></div>` : ''}
         ${i.checkinEn ? `<div style="margin-top:4px"><span class="etiqueta dentro">Dentro ${new Date(i.checkinEn).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span></div>` : ''}</td>
       <td><div class="acciones">
-        ${i.estado !== 'pagado' ? `<button class="btn mini" data-accion="pagado" data-id="${i.id}">Marcar pagado y enviar entrada</button>` : `<button class="btn suave mini" data-accion="pendiente" data-id="${i.id}">Deshacer pago</button>`}
-        <a class="btn suave mini" href="${whatsapp(i)}" target="_blank" rel="noopener">${i.estado === 'pagado' ? 'Reenviar entrada' : 'Recordar pago'}</a>
+        ${i.estado !== 'pagado' ? `<button class="btn mini" data-accion="pagado" data-id="${i.id}">Marcar pagado y enviar ${i.bebidas.length ? 'entrada' : 'formulario'}</button>` : `<button class="btn suave mini" data-accion="pendiente" data-id="${i.id}">Deshacer pago</button>`}
+        <a class="btn suave mini" href="${whatsapp(i)}" target="_blank" rel="noopener">${i.estado !== 'pagado' ? 'Recordar pago' : i.faltaFormulario ? 'Reenviar formulario' : 'Reenviar entrada'}</a>
         <a class="btn suave mini" href="${i.enlace}" target="_blank">Ver entrada</a>
         ${i.estado !== 'cancelado' ? `<button class="btn peligro mini" data-accion="cancelado" data-id="${i.id}">Cancelar</button>` : `<button class="btn peligro mini" data-accion="borrar" data-id="${i.id}">Eliminar</button>`}
       </div></td>
@@ -158,7 +163,7 @@ async function cargarResumen() {
   const t = r.totales;
   $('#stats').innerHTML = [
     [t.recaudado + ' €', 'Recaudado', 1], [t.porCobrar + ' €', 'Por cobrar'], [t.inscritos, 'Inscritos'],
-    [t.pagados, 'Pagados'], [t.pendientes, 'Sin pagar'], [t.dentro, 'Ya en la fiesta'],
+    [t.pagados, 'Pagados'], [t.pendientes, 'Sin pagar'], [t.sinFormulario, 'Pagados sin bebida'], [t.dentro, 'Ya en la fiesta'],
   ].map(([n, l, d]) => `<div class="cifra${d ? ' destacada' : ''}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
 
   const filasB = r.bebidas.filter(b => b.personas).map(b =>

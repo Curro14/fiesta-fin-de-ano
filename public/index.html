@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fin de Año 2026 · Apúntate</title>
-  <meta name="description" content="Nochevieja en Sala Dalí. Entrada a partir de la 1:30. Apúntate y dinos qué bebes.">
+  <meta name="description" content="Nochevieja en Sala Dalí. Entrada a partir de la 1:30. Apúntate y paga por Bizum.">
   <meta name="theme-color" content="#161c1a">
   <link rel="preconnect" href="https://api.fontshare.com">
   <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
@@ -44,24 +44,9 @@
       <input id="telefono" name="telefono" type="tel" autocomplete="tel" inputmode="tel" required>
     </div>
 
-    <fieldset class="grupo">
-      <legend>Qué bebes</legend>
-      <div class="carta dos" id="bebidas"></div>
-    </fieldset>
-
-    <fieldset class="grupo">
-      <legend>Con qué lo mezclas</legend>
-      <div class="carta dos" id="refrescos"></div>
-    </fieldset>
-
-    <div class="campo grupo">
-      <label for="comentarios">Algo más <span class="opcional">(si quieres)</span></label>
-      <textarea id="comentarios" name="comentarios" placeholder="Una marca concreta, una alergia…"></textarea>
-    </div>
-
     <div class="enviar">
-      <button class="btn tinta" id="enviar" type="submit">Apuntarme</button>
-      <p class="cierre" id="cierre">Después te decimos cómo pagar por Bizum.</p>
+      <button class="btn tinta" id="enviar" type="submit">Apuntarme y pagar</button>
+      <p class="cierre" id="cierre">Primero el Bizum. Cuando lo veamos, te mandamos por WhatsApp el enlace para elegir tu bebida y recibir tu entrada.</p>
     </div>
   </form>
 
@@ -72,10 +57,6 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-function linea(item) {
-  return `<label><input type="radio" name="${item.grupo}" value="${item.id}"><span class="marca" aria-hidden="true"></span><span class="nombre">${esc(item.nombre)}</span></label>`;
-}
-
 fetch('/api/evento').then(r => r.json()).then(e => {
   const ev = e.evento;
   const v = { fecha: ev.fecha, lugar: ev.lugar, direccion: ev.direccion };
@@ -83,24 +64,16 @@ fetch('/api/evento').then(r => r.json()).then(e => {
   if (ev.horario) $('#horario').innerHTML = ev.horario.split(/\s*·\s*/).map(t => esc(t.charAt(0).toUpperCase() + t.slice(1))).join('<br>');
   $('#mapa').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([ev.lugar, ev.direccion].filter(Boolean).join(', '));
 
-  $('#bebidas').innerHTML = e.bebidas.map(b => linea({ ...b, grupo: 'bebidas' })).join('');
-  $('#refrescos').innerHTML = e.refrescos.map(b => linea({ ...b, grupo: 'refrescos' })).join('');
-
   if (e.plazasLibres === 0) {
     $('#form').innerHTML = '<h2>Aforo completo</h2><p class="nota">Ya no quedan plazas. Gracias por querer venir.</p>';
   }
 });
 
 const form = $('#form');
-const marcados = n => [...form.querySelectorAll(`input[name=${n}]:checked`)].map(i => i.value).filter(Boolean);
 
 form.addEventListener('submit', async ev => {
   ev.preventDefault();
-  const datos = {
-    nombre: form.nombre.value, telefono: form.telefono.value,
-    bebidas: marcados('bebidas'), refrescos: marcados('refrescos'),
-    comentarios: form.comentarios.value,
-  };
+  const datos = { nombre: form.nombre.value, telefono: form.telefono.value };
   const err = $('#error');
   err.classList.add('oculto');
   $('#enviar').disabled = true;

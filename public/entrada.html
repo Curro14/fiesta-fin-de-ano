@@ -50,7 +50,31 @@ async function cargar() {
 
   if (d.admin) html += `<p class="aviso-org">Estás como organizador. <a href="/puerta">Abrir el control de puerta</a></p>`;
 
-  if (d.estado === 'pagado') {
+  if (d.estado === 'pagado' && d.faltaFormulario) {
+    const linea = (item, grupo) => `<label><input type="radio" name="${grupo}" value="${esc(item.id)}"><span class="marca" aria-hidden="true"></span><span class="nombre">${esc(item.nombre)}</span></label>`;
+    html += `
+      <p class="recien">¡Pago recibido, ${esc(d.nombre.split(' ')[0])}! Último paso: dinos qué bebes y te sale tu entrada.</p>
+      <form id="form" class="hoja formulario-entrada" novalidate>
+        <h2>Tu bebida</h2>
+        <div id="error" class="error oculto" role="alert"></div>
+        <fieldset class="grupo">
+          <legend>Qué bebes</legend>
+          <div class="carta dos">${ev.bebidas.map(b => linea(b, 'bebidas')).join('')}</div>
+        </fieldset>
+        <fieldset class="grupo">
+          <legend>Con qué lo mezclas</legend>
+          <div class="carta dos">${ev.refrescos.map(b => linea(b, 'refrescos')).join('')}</div>
+        </fieldset>
+        <div class="campo grupo">
+          <label for="comentarios">Algo más <span class="opcional">(si quieres)</span></label>
+          <textarea id="comentarios" name="comentarios" placeholder="Una marca concreta, una alergia…"></textarea>
+        </div>
+        <div class="enviar">
+          <button class="btn tinta" id="enviar" type="submit">Ver mi entrada</button>
+          <p class="cierre">Al enviarlo te aparece tu entrada con el QR.</p>
+        </div>
+      </form>`;
+  } else if (d.estado === 'pagado') {
     html += `
       <article class="boleto">
         <div class="izq">
@@ -82,7 +106,9 @@ async function cargar() {
         <div class="texto">
           <h1>Ahora, el Bizum</h1>
           <p>Manda ${p.precio} € por Bizum a cualquiera de estos números y pon tu nombre en el concepto.</p>
-          <p>Cuando lo veamos, <strong>te mandamos tu entrada con el QR por WhatsApp</strong>. No tienes que hacer nada más.</p>
+          ${d.bebidas.length
+            ? `<p>Cuando lo veamos, <strong>te mandamos tu entrada con el QR por WhatsApp</strong>. No tienes que hacer nada más.</p>`
+            : `<p>Cuando lo veamos, <strong>te mandamos por WhatsApp un enlace</strong> para elegir tu bebida. Al rellenarlo te sale tu entrada con el QR.</p>`}
         </div>
         <div class="recibo">
           <div class="aviso-grupo" role="note">
@@ -101,6 +127,35 @@ async function cargar() {
   $('#app').innerHTML = html;
   document.querySelectorAll('[data-copiar]').forEach(b => b.addEventListener('click', () => copiar(b.dataset.copiar, b)));
   $('#descargar')?.addEventListener('click', () => descargarQR(d));
+  $('#form')?.addEventListener('submit', enviarFormulario);
+}
+
+async function enviarFormulario(evt) {
+  evt.preventDefault();
+  const form = evt.target, err = $('#error');
+  const marcados = n => [...form.querySelectorAll(`input[name=${n}]:checked`)].map(i => i.value);
+  err.classList.add('oculto');
+  $('#enviar').disabled = true;
+  try {
+    const r = await fetch('/api/entrada/' + token + '/formulario', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bebidas: marcados('bebidas'), refrescos: marcados('refrescos'), comentarios: form.comentarios.value }),
+    });
+    const j = await r.json();
+    if (!r.ok && r.status !== 409) {
+      err.textContent = j.error;
+      err.classList.remove('oculto');
+      err.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    await cargar();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch {
+    err.textContent = 'No se pudo enviar. Revisa tu conexión e inténtalo otra vez.';
+    err.classList.remove('oculto');
+  } finally {
+    const b = $('#enviar'); if (b) b.disabled = false;
+  }
 }
 
 function descargarQR(d) {

@@ -482,3 +482,13 @@ figcaption { color: var(--muted); font-size: var(--step-small); margin-top: 10px
 .resultado .detalle { margin-top: 14px; opacity: .9; }
 .resultado .botones { display: flex; gap: 10px; margin-top: 40px; flex-wrap: wrap; justify-content: center; }
 .muted { color: var(--muted); }
+
+/* Formulario de bebida en la página personal (después de pagar) */
+.pagina-entrada .formulario-entrada { width: min(100%, 640px); margin: 14px 0; grid-column: auto; }
+.pagina-entrada .formulario-entrada .grupo { margin-top: 36px; }
+.pagina-entrada .formulario-entrada .grupo > legend { margin-bottom: 14px; }
+.pagina-entrada .formulario-entrada .enviar { margin-top: 32px; }
+.pagina-entrada .recien:has(+ .formulario-entrada) { width: min(100%, 640px); }
+@media (max-width: 760px) {
+  .pagina-entrada .formulario-entrada { margin-left: 0; margin-right: 0; padding: 32px 20px; }
+}
