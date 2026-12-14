@@ -150,17 +150,26 @@ export default {
 
     if (ruta === 'GET /api/admin/inscripciones') {
       const { results } = await db.prepare('SELECT * FROM inscripciones ORDER BY creado').all();
-      return json(results.map(fila).map(i => ({ ...publico(i), id: i.id, telefono: i.telefono, email: i.email, pagadoEn: i.pagadoEn })));
+      return json(results.map(fila).map(i => ({ ...publico(i), id: i.id, telefono: i.telefono, email: i.email, pagadoEn: i.pagadoEn, cobradoPor: i.cobradoPor || null })));
     }
 
     let m = /^\/api\/admin\/inscripciones\/([\w-]+)$/.exec(pathname);
     if (m && request.method === 'PATCH') {
-      const { estado } = await cuerpo();
+      const b = await cuerpo();
+      // Quién recibió el Bizum: uno de los organizadores de config.js (o vacío para borrarlo)
+      const cobrador = (config.pago.organizadores || []).find(o => o.nombre === b.cobradoPor)?.nombre || null;
+      if (b.cobradoPor && !cobrador) return json({ error: 'Organizador no válido' }, 400);
+      if (b.estado === undefined && 'cobradoPor' in b) {
+        const r = await db.prepare("UPDATE inscripciones SET cobradoPor = ? WHERE id = ? AND estado = 'pagado'").bind(cobrador, m[1]).run();
+        return r.meta.changes ? json({ ok: true }) : json({ error: 'Solo se puede indicar en alguien pagado' }, 409);
+      }
+      const { estado } = b;
       if (!['pendiente', 'pagado', 'cancelado'].includes(estado)) return json({ error: 'Estado no válido' }, 400);
       const r = await db.prepare(`UPDATE inscripciones SET estado = ?1,
           pagadoEn = CASE WHEN ?1 = 'pagado' THEN COALESCE(pagadoEn, ?2) ELSE NULL END,
-          checkinEn = CASE WHEN ?1 = 'pagado' THEN checkinEn ELSE NULL END
-        WHERE id = ?3`).bind(estado, new Date().toISOString(), m[1]).run();
+          checkinEn = CASE WHEN ?1 = 'pagado' THEN checkinEn ELSE NULL END,
+          cobradoPor = CASE WHEN ?1 = 'pagado' THEN COALESCE(?4, cobradoPor) ELSE NULL END
+        WHERE id = ?3`).bind(estado, new Date().toISOString(), m[1], cobrador).run();
       return r.meta.changes ? json({ ok: true }) : json({ error: 'No existe' }, 404);
     }
     if (m && request.method === 'DELETE') {
@@ -197,8 +206,13 @@ export default {
       const pagados = todas.filter(i => i.estado === 'pagado').length;
       const pendientes = todas.filter(i => i.estado === 'pendiente').length;
       const sinFormulario = todas.filter(i => i.estado === 'pagado' && !i.bebidas.length).length;
+      const pagadosLista = todas.filter(i => i.estado === 'pagado');
+      const porOrganizador = [...(config.pago.organizadores || []).map(o => o.nombre), null].map(nombre => {
+        const n = pagadosLista.filter(i => (i.cobradoPor || null) === nombre).length;
+        return { nombre, personas: n, importe: n * config.pago.precio };
+      }).filter(o => o.nombre || o.personas);
       return json({
-        personas: lista.length, soloPagados,
+        personas: lista.length, soloPagados, porOrganizador,
         bebidas: redondear(bebidas), refrescos: redondear(refrescos),
         totales: {
           inscritos: todas.length, pagados, pendientes, sinFormulario,
@@ -213,12 +227,12 @@ export default {
       const { results } = await db.prepare('SELECT * FROM inscripciones ORDER BY creado').all();
       const nombreDe = (l, id) => (l.find(x => x.id === id) || { nombre: id }).nombre;
       const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const filas = [['Código', 'Nombre', 'Teléfono', 'Email', 'Estado', 'Bebidas', 'Refrescos', 'Comentarios', 'Inscrito', 'Pagado', 'Entrada']];
+      const filas = [['Código', 'Nombre', 'Teléfono', 'Email', 'Estado', 'Bebidas', 'Refrescos', 'Comentarios', 'Inscrito', 'Pagado', 'Cobrado por', 'Entrada']];
       for (const i of results.map(fila)) {
         filas.push([i.codigo, i.nombre, i.telefono, i.email, i.estado,
           i.bebidas.map(id => nombreDe(config.bebidas, id)).join(', '),
           i.refrescos.map(id => nombreDe(config.refrescos, id)).join(', '),
-          i.comentarios, i.creado, i.pagadoEn || '', i.checkinEn || '']);
+          i.comentarios, i.creado, i.pagadoEn || '', i.cobradoPor || '', i.checkinEn || '']);
       }
       return new Response('﻿' + filas.map(f => f.map(esc).join(';')).join('\n'), {
         headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="invitados.csv"' },
