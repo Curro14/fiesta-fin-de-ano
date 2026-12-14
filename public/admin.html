@@ -102,10 +102,11 @@ $('#buscar').addEventListener('input', pintarFilas);
 document.querySelectorAll('input[name=f]').forEach(i => i.addEventListener('change', pintarFilas));
 document.querySelectorAll('input[name=base]').forEach(i => i.addEventListener('change', cargarResumen));
 
-// Quién recibió el Bizum: se recuerda el último elegido en este móvil/ordenador
-const cobradorGuardado = () => localStorage.getItem('cobrador') || '';
+// Quién recibió el Bizum: cada fila va por separado. En los pendientes, lo elegido
+// se guarda solo para esa persona hasta marcarla como pagada.
+const elegidos = {};
 function selectorCobro(i) {
-  const actual = i.estado === 'pagado' ? (i.cobradoPor || '') : cobradorGuardado();
+  const actual = i.estado === 'pagado' ? (i.cobradoPor || '') : (elegidos[i.id] || '');
   const opciones = (evento.pago.organizadores || []).map(o =>
     `<option value="${esc(o.nombre)}"${o.nombre === actual ? ' selected' : ''}>${esc(o.nombre)}</option>`).join('');
   return `<label class="cobro">${i.estado === 'pagado' ? 'Cobró' : 'Lo cobra'}
@@ -169,7 +170,6 @@ $('#filas').addEventListener('click', async e => {
       sel?.focus();
       return;
     }
-    localStorage.setItem('cobrador', cobradoPor);
   }
   if (a === 'cancelado' && !confirm(`¿Cancelar la inscripción de ${i.nombre}? Su entrada dejará de valer.`)) return;
   if (a === 'borrar' && !confirm(`¿Eliminar definitivamente a ${i.nombre}? No se puede deshacer.`)) return;
@@ -186,8 +186,7 @@ $('#filas').addEventListener('change', async e => {
   const sel = e.target.closest('select[data-cobro]');
   if (!sel) return;
   const i = lista.find(x => x.id === sel.dataset.id);
-  if (sel.value) localStorage.setItem('cobrador', sel.value);
-  if (i.estado !== 'pagado') return;
+  if (i.estado !== 'pagado') { elegidos[i.id] = sel.value; return; }
   sel.disabled = true;
   await api('/api/admin/inscripciones/' + i.id, { method: 'PATCH', body: JSON.stringify({ cobradoPor: sel.value }) });
   cargar();
