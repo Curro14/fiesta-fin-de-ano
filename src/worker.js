@@ -68,6 +68,7 @@ export default {
       enlace: enlace(i.token),
       // Pagado pero aún sin elegir bebida (inscripciones del flujo nuevo)
       faltaFormulario: i.estado === 'pagado' && !i.bebidas.length,
+      gratis: !!i.gratis,
     });
     const activas = async () => (await db.prepare("SELECT COUNT(*) AS n FROM inscripciones WHERE estado != 'cancelado'").first()).n;
     const ruta = `${request.method} ${pathname}`;
@@ -157,10 +158,12 @@ export default {
     if (m && request.method === 'PATCH') {
       const b = await cuerpo();
       // Quién recibió el Bizum: uno de los organizadores de config.js (o vacío para borrarlo)
+      // cobradoPor = 'gratis' → no paga (invitado de la organización, p. ej. el DJ)
+      const gratis = b.cobradoPor === 'gratis' ? 1 : 0;
       const cobrador = (config.pago.organizadores || []).find(o => o.nombre === b.cobradoPor)?.nombre || null;
-      if (b.cobradoPor && !cobrador) return json({ error: 'Organizador no válido' }, 400);
+      if (b.cobradoPor && !cobrador && !gratis) return json({ error: 'Organizador no válido' }, 400);
       if (b.estado === undefined && 'cobradoPor' in b) {
-        const r = await db.prepare("UPDATE inscripciones SET cobradoPor = ? WHERE id = ? AND estado = 'pagado'").bind(cobrador, m[1]).run();
+        const r = await db.prepare("UPDATE inscripciones SET cobradoPor = ?, gratis = ? WHERE id = ? AND estado = 'pagado'").bind(cobrador, gratis, m[1]).run();
         return r.meta.changes ? json({ ok: true }) : json({ error: 'Solo se puede indicar en alguien pagado' }, 409);
       }
       const { estado } = b;
@@ -168,8 +171,9 @@ export default {
       const r = await db.prepare(`UPDATE inscripciones SET estado = ?1,
           pagadoEn = CASE WHEN ?1 = 'pagado' THEN COALESCE(pagadoEn, ?2) ELSE NULL END,
           checkinEn = CASE WHEN ?1 = 'pagado' THEN checkinEn ELSE NULL END,
-          cobradoPor = CASE WHEN ?1 = 'pagado' THEN COALESCE(?4, cobradoPor) ELSE NULL END
-        WHERE id = ?3`).bind(estado, new Date().toISOString(), m[1], cobrador).run();
+          cobradoPor = CASE WHEN ?1 = 'pagado' AND ?5 = 0 THEN COALESCE(?4, cobradoPor) ELSE NULL END,
+          gratis = CASE WHEN ?1 = 'pagado' THEN ?5 ELSE 0 END
+        WHERE id = ?3`).bind(estado, new Date().toISOString(), m[1], cobrador, gratis).run();
       return r.meta.changes ? json({ ok: true }) : json({ error: 'No existe' }, 404);
     }
     if (m && request.method === 'DELETE') {
@@ -203,19 +207,21 @@ export default {
         latas: (x.copasPorUnidad || x.personasPorBotella) ? undefined : Math.ceil(x.copas),
         botellas2L: (x.copasPorUnidad || x.personasPorBotella) ? undefined : Math.ceil(x.copas * 0.33 / 2),
       }));
-      const pagados = todas.filter(i => i.estado === 'pagado').length;
+      const pagados = todas.filter(i => i.estado === 'pagado' && !i.gratis).length;
+      const gratis = todas.filter(i => i.estado === 'pagado' && i.gratis).length;
       const pendientes = todas.filter(i => i.estado === 'pendiente').length;
       const sinFormulario = todas.filter(i => i.estado === 'pagado' && !i.bebidas.length).length;
-      const pagadosLista = todas.filter(i => i.estado === 'pagado');
+      const pagadosLista = todas.filter(i => i.estado === 'pagado' && !i.gratis);
       const porOrganizador = [...(config.pago.organizadores || []).map(o => o.nombre), null].map(nombre => {
         const n = pagadosLista.filter(i => (i.cobradoPor || null) === nombre).length;
         return { nombre, personas: n, importe: n * config.pago.precio };
       }).filter(o => o.nombre || o.personas);
+      if (gratis) porOrganizador.push({ nombre: 'gratis', personas: gratis, importe: 0 });
       return json({
         personas: lista.length, soloPagados, porOrganizador,
         bebidas: redondear(bebidas), refrescos: redondear(refrescos),
         totales: {
-          inscritos: todas.length, pagados, pendientes, sinFormulario,
+          inscritos: todas.length, pagados, pendientes, sinFormulario, gratis,
           dentro: todas.filter(i => i.checkinEn).length,
           recaudado: pagados * config.pago.precio,
           porCobrar: pendientes * config.pago.precio,
@@ -229,10 +235,10 @@ export default {
       const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const filas = [['Código', 'Nombre', 'Teléfono', 'Email', 'Estado', 'Bebidas', 'Refrescos', 'Comentarios', 'Inscrito', 'Pagado', 'Cobrado por', 'Entrada']];
       for (const i of results.map(fila)) {
-        filas.push([i.codigo, i.nombre, i.telefono, i.email, i.estado,
+        filas.push([i.codigo, i.nombre, i.telefono, i.email, i.gratis && i.estado === 'pagado' ? 'gratis' : i.estado,
           i.bebidas.map(id => nombreDe(config.bebidas, id)).join(', '),
           i.refrescos.map(id => nombreDe(config.refrescos, id)).join(', '),
-          i.comentarios, i.creado, i.pagadoEn || '', i.cobradoPor || '', i.checkinEn || '']);
+          i.comentarios, i.creado, i.pagadoEn || '', i.gratis ? 'Gratis' : i.cobradoPor || '', i.checkinEn || '']);
       }
       return new Response('﻿' + filas.map(f => f.map(esc).join(';')).join('\n'), {
         headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="invitados.csv"' },

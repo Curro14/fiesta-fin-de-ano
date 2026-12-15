@@ -53,7 +53,7 @@ async function cargar() {
   if (d.estado === 'pagado' && d.faltaFormulario) {
     const linea = (item, grupo) => `<label><input type="radio" name="${grupo}" value="${esc(item.id)}"><span class="marca" aria-hidden="true"></span><span class="nombre">${esc(item.nombre)}</span></label>`;
     html += `
-      <p class="recien">¡Pago recibido, ${esc(d.nombre.split(' ')[0])}! Último paso: dinos qué bebes y te sale tu entrada.</p>
+      <p class="recien">${d.gratis ? '¡Estás invitado' : '¡Pago recibido'}, ${esc(d.nombre.split(' ')[0])}! Último paso: dinos qué bebes y te sale tu entrada.</p>
       <form id="form" class="hoja formulario-entrada" novalidate>
         <h2>Tu bebida</h2>
         <div id="error" class="error oculto" role="alert"></div>
