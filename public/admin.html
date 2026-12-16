@@ -142,7 +142,7 @@ function pintarFilas() {
   $('#vacio').classList.toggle('oculto', filtradas.length > 0);
   $('#filas').innerHTML = filtradas.map(i => `
     <tr>
-      <td><b>${esc(i.nombre)}</b><div class="sub">${esc(i.codigo)} · ${esc(i.telefono)}${i.email ? ' · ' + esc(i.email) : ''}</div>
+      <td><b>${esc(i.nombre)}</b> <button class="editar-nombre" data-accion="nombre" data-id="${i.id}" aria-label="Cambiar el nombre de ${esc(i.nombre)}">Cambiar nombre</button><div class="sub">${esc(i.codigo)} · ${esc(i.telefono)}${i.email ? ' · ' + esc(i.email) : ''}</div>
         ${i.comentarios ? `<div class="sub" style="margin-top:4px;color:var(--ink)">“${esc(i.comentarios)}”</div>` : ''}</td>
       <td>${esc(i.bebidas.map(id => nombreDe(evento.bebidas, id)).join(', '))}
         ${!i.bebidas.length ? `<span class="sub">Sin elegir</span>` : ''}
@@ -164,6 +164,14 @@ $('#filas').addEventListener('click', async e => {
   if (!b) return;
   const i = lista.find(x => x.id === b.dataset.id);
   const a = b.dataset.accion;
+  if (a === 'nombre') {
+    const nuevo = prompt('Nombre y apellido:', i.nombre);
+    if (nuevo === null || nuevo.trim() === i.nombre) return;
+    if (nuevo.trim().length < 2) return alert('Pon un nombre válido.');
+    b.disabled = true;
+    await api('/api/admin/inscripciones/' + i.id, { method: 'PATCH', body: JSON.stringify({ nombre: nuevo }) });
+    return cargar();
+  }
   let cobradoPor;
   if (a === 'pagado') {
     const sel = b.closest('tr').querySelector('select[data-cobro]');

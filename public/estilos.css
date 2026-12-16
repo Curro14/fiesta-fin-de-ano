@@ -500,3 +500,5 @@ figcaption { color: var(--muted); font-size: var(--step-small); margin-top: 10px
 .cobros .sin b { color: var(--warn); }
 .cobro { display: flex; align-items: center; gap: 8px; font-size: var(--step-small); color: var(--muted); margin-bottom: 8px; }
 .cobro select { font: inherit; color: var(--ink); background: var(--surface-2, var(--surface)); border: 1px solid #ffffff22; padding: 4px 8px; }
+.editar-nombre { font: inherit; font-size: var(--step-small); color: var(--muted); background: none; border: 0; padding: 0 0 0 6px; text-decoration: underline; cursor: pointer; }
+.editar-nombre:hover { color: var(--ink); }

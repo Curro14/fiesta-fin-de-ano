@@ -157,6 +157,13 @@ export default {
     let m = /^\/api\/admin\/inscripciones\/([\w-]+)$/.exec(pathname);
     if (m && request.method === 'PATCH') {
       const b = await cuerpo();
+      // Corregir el nombre de un invitado (p. ej. si solo puso el nombre de pila)
+      if (b.estado === undefined && 'nombre' in b) {
+        const nombre = limpiar(b.nombre, 80);
+        if (nombre.length < 2) return json({ error: 'Pon un nombre válido.' }, 400);
+        const r = await db.prepare('UPDATE inscripciones SET nombre = ? WHERE id = ?').bind(nombre, m[1]).run();
+        return r.meta.changes ? json({ ok: true }) : json({ error: 'No existe' }, 404);
+      }
       // Quién recibió el Bizum: uno de los organizadores de config.js (o vacío para borrarlo)
       // cobradoPor = 'gratis' → no paga (invitado de la organización, p. ej. el DJ)
       const gratis = b.cobradoPor === 'gratis' ? 1 : 0;
