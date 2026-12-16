@@ -83,7 +83,9 @@ export default {
       const b = await cuerpo();
       const nombre = limpiar(b.nombre, 80);
       const telefono = limpiar(b.telefono, 30);
-      if (nombre.length < 2) return json({ error: 'Pon tu nombre y apellido.' }, 400);
+      // Al menos dos palabras (nombre y un apellido), cada una con 2 letras o más
+      const palabras = nombre.split(/\s+/).filter(p => p.replace(/[^\p{L}]/gu, '').length >= 2);
+      if (palabras.length < 2) return json({ error: 'Pon tu nombre y al menos un apellido.' }, 400);
       if (!/^[+\d][\d\s-]{6,}$/.test(telefono)) return json({ error: 'Pon un teléfono válido.' }, 400);
       const ids = (arr, lista) => (Array.isArray(arr) ? arr : []).filter(id => lista.some(x => x.id === id));
       // Flujo nuevo: primero nombre, teléfono y Bizum; las bebidas se eligen después de pagar
