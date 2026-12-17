@@ -328,7 +328,7 @@ function pintarPresupuesto() {
         ${fila('Decoración y entretenimiento', menos(A.deco), menos(C.deco), '', `${ajustes.deco} % de lo que entra`)}
         ${fila('<b>Gastos totales</b>', '<b>' + menos(A.gastos) + '</b>', '<b>' + menos(C.gastos) + '</b>', 'total')}
         ${fila('<b>Beneficio</b>', '<b>' + signo(A.beneficio) + '</b>', '<b>' + signo(C.beneficio) + '</b>', 'total')}
-        ${fila(`Para cada organizador <span class="sub">(${socios.length})</span>`, signo(A.beneficio / Math.max(socios.length, 1)), signo(C.beneficio / Math.max(socios.length, 1)), '', `Sin ${esc((p.fueraDelReparto || []).join(', '))}, que no participa`)}
+        ${fila(`Para cada organizador <span class="sub">(${socios.length})</span>`, signo(A.beneficio / Math.max(socios.length, 1)), signo(C.beneficio / Math.max(socios.length, 1)), '', (p.fueraDelReparto || []).length ? `Sin ${esc(p.fueraDelReparto.join(', '))}, que no participa` : '')}
       </tbody></table></div>
 
     <h2 style="margin-top:36px">¿Cuánto podemos gastar ya?</h2>

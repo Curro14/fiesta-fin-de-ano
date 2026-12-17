@@ -26,7 +26,6 @@ export default {
       { nombre: 'David',   bizum: '674 15 11 45' },
       { nombre: 'Antonio', bizum: '674 58 26 24' },
       { nombre: 'Pablo',   bizum: '644 02 17 99' },
-      { nombre: 'Enrique', bizum: '611 48 63 49' },
       { nombre: 'Curro',   bizum: '673 92 08 38' },
     ],
     // Opcional: si alguien prefiere transferencia
@@ -88,7 +87,8 @@ export default {
     vasosPorPersona: 0.19,
     // Parte de lo que entra que se aparta para decoración y entretenimiento (se puede cambiar en el panel)
     decoracionPct: 10,
-    // Organizadores que NO entran en el reparto del beneficio
-    fueraDelReparto: ['Enrique'],
+    // Organizadores de la lista de Bizums que NO entran en el reparto del beneficio
+    // (Enrique ya no está en la lista: no viene ni aporta)
+    fueraDelReparto: [],
   },
 };
