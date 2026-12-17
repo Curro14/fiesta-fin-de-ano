@@ -38,6 +38,7 @@
       <div class="pestanas" role="tablist">
         <button data-tab="invitados" class="activo">Invitados</button>
         <button data-tab="compra">Lista de la compra</button>
+        <button data-tab="presupuesto">Presupuesto</button>
       </div>
 
       <div id="tab-invitados" class="panel">
@@ -70,6 +71,19 @@
         <div id="compra"></div>
         <p class="muted" style="margin-top:20px;max-width:70ch">Ron, ginebra, whisky y vodka: una botella por cada 3 personas que lo han elegido, redondeando hacia arriba. Las botellas concretas que piden están en los comentarios de la pestaña Invitados. El hielo lo pone el local.</p>
       </div>
+
+      <div id="tab-presupuesto" class="panel oculto">
+        <div class="filtros">
+          <h2>Presupuesto y gastos</h2>
+        </div>
+        <div class="ajustes">
+          <div><span class="titulo">DJ</span>
+            <div class="segmentos" id="ajusteDj"></div></div>
+          <div><span class="titulo">Decoración y entretenimiento</span>
+            <div class="segmentos" id="ajusteDeco"></div></div>
+        </div>
+        <div id="presupuesto"></div>
+      </div>
     </section>
   </main>
 
@@ -97,6 +111,7 @@ document.querySelectorAll('.pestanas button').forEach(b => b.addEventListener('c
   document.querySelectorAll('.pestanas button').forEach(x => x.classList.toggle('activo', x === b));
   $('#tab-invitados').classList.toggle('oculto', b.dataset.tab !== 'invitados');
   $('#tab-compra').classList.toggle('oculto', b.dataset.tab !== 'compra');
+  $('#tab-presupuesto').classList.toggle('oculto', b.dataset.tab !== 'presupuesto');
 }));
 $('#buscar').addEventListener('input', pintarFilas);
 document.querySelectorAll('input[name=f]').forEach(i => i.addEventListener('change', pintarFilas));
@@ -207,6 +222,8 @@ async function cargarResumen() {
   const todos = document.querySelector('input[name=base]:checked').value;
   const r = await api('/api/admin/resumen?todos=' + todos);
   const t = r.totales;
+  presu = r.presupuesto;
+  pintarPresupuesto();
   $('#stats').innerHTML = [
     [t.recaudado + ' €', 'Recaudado', 1], [t.porCobrar + ' €', 'Por cobrar'], [t.inscritos, 'Inscritos'],
     [t.pagados, 'Pagados'], [t.pendientes, 'Sin pagar'], [t.sinFormulario, 'Pagados sin bebida'], [t.dentro, 'Ya en la fiesta'],
@@ -234,6 +251,93 @@ async function cargarResumen() {
       <table class="tabla"><tbody>
         <tr><td>Vasos</td><td class="num"><b>${r.personas * 3}</b> <span class="sub">3 por persona</span></td></tr>
       </tbody></table>`;
+}
+
+// ---------- Presupuesto ----------
+// Se estima con los APUNTADOS (pagados + pendientes), no solo con lo cobrado.
+let presu = null;
+const euros = n => (Math.round(n * 100) / 100).toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: 2, useGrouping: 'always' }) + ' €';
+const ajustes = JSON.parse(localStorage.getItem('presupuesto') || '{}');
+function guardarAjustes() { localStorage.setItem('presupuesto', JSON.stringify(ajustes)); }
+
+function pintarAjustes() {
+  const p = presu;
+  ajustes.dj ??= p.dj.max;
+  ajustes.deco ??= p.decoracionPct;
+  const djs = [p.dj.min, (p.dj.min + p.dj.max) / 2, p.dj.max];
+  $('#ajusteDj').innerHTML = djs.map(v => `<label><input type="radio" name="dj" value="${v}"${v === ajustes.dj ? ' checked' : ''}>${v} €</label>`).join('');
+  const decos = [...new Set([0, 5, 10, 15, 20, p.decoracionPct])].sort((a, b) => a - b);
+  $('#ajusteDeco').innerHTML = decos.map(v => `<label><input type="radio" name="deco" value="${v}"${v === ajustes.deco ? ' checked' : ''}>${v} %</label>`).join('');
+}
+$('#ajusteDj').addEventListener('change', e => { ajustes.dj = Number(e.target.value); guardarAjustes(); pintarPresupuesto(); });
+$('#ajusteDeco').addEventListener('change', e => { ajustes.deco = Number(e.target.value); guardarAjustes(); pintarPresupuesto(); });
+
+// Cuentas para un grupo de personas (los gratis beben pero no pagan)
+function cuentas(personas) {
+  const p = presu, precio = evento.pago.precio;
+  const n = personas.length;
+  const dePago = personas.filter(i => !(i.estado === 'pagado' && i.gratis)).length;
+  const ingresos = dePago * precio;
+  const botellas = Math.ceil(n / p.personasPorBotella);
+  // Precio medio de botella según lo que ha elegido cada uno (o la media del documento si aún no ha elegido)
+  const precioMedio = n ? personas.reduce((s, i) => s + (p.precioBotella[i.bebidas[0]] ?? p.precioBotellaMedio), 0) / n : p.precioBotellaMedio;
+  const alcohol = botellas * precioMedio;
+  const refrescos = n * p.refrescosPorPersona;
+  const vasos = n * p.vasosPorPersona;
+  const deco = ingresos * ajustes.deco / 100;
+  const gastos = p.local + ajustes.dj + alcohol + refrescos + vasos + deco;
+  return { n, dePago, ingresos, botellas, precioMedio, alcohol, refrescos, vasos, deco, gastos, beneficio: ingresos - gastos };
+}
+
+function pintarPresupuesto() {
+  if (!presu || !evento) return;
+  pintarAjustes();
+  const p = presu, precio = evento.pago.precio;
+  const activos = lista.filter(i => i.estado !== 'cancelado');
+  const pagados = activos.filter(i => i.estado === 'pagado');
+  const A = cuentas(activos), C = cuentas(pagados);
+  const socios = (evento.pago.organizadores || []).map(o => o.nombre).filter(n => !(p.fueraDelReparto || []).includes(n));
+
+  // Cuántas personas de pago hacen falta para cubrir gastos (con la misma proporción de gratis)
+  const porPersona = precio * (1 - ajustes.deco / 100) - p.precioBotellaMedio / p.personasPorBotella - p.refrescosPorPersona - p.vasosPorPersona;
+  const equilibrio = Math.ceil((p.local + ajustes.dj) / porPersona);
+  // Lo que se puede gastar ya: lo cobrado menos lo comprometido (local y DJ) y lo que hay que comprar para los apuntados
+  const libre = C.ingresos - p.local - ajustes.dj - A.alcohol - A.refrescos - A.vasos;
+
+  const fila = (t, a, c, cls = '', sub = '') => `<tr class="${cls}"><td>${t}${sub ? `<div class="sub">${sub}</div>` : ''}</td><td class="num">${a}</td><td class="num">${c}</td></tr>`;
+  const menos = v => v ? '− ' + euros(v) : '0 €';
+  const signo = v => `<span class="${v >= 0 ? 'positivo' : 'negativo'}">${v >= 0 ? '+' : '−'} ${euros(Math.abs(v))}</span>`;
+
+  $('#presupuesto').innerHTML = `
+    <div class="cifras-app" style="margin-top:20px">
+      <div class="cifra destacada"><div class="n">${signo(A.beneficio)}</div><div class="l">Beneficio estimado con ${A.n} apuntados</div></div>
+      <div class="cifra"><div class="n">${signo(A.beneficio / Math.max(socios.length, 1))}</div><div class="l">Para cada uno (${socios.length}: ${esc(socios.join(', '))})</div></div>
+      <div class="cifra"><div class="n">${A.botellas}</div><div class="l">Botellas de alcohol (1 cada ${p.personasPorBotella})</div></div>
+      <div class="cifra"><div class="n">${euros(A.deco)}</div><div class="l">Para decoración y entretenimiento</div></div>
+      <div class="cifra"><div class="n">${equilibrio}</div><div class="l">Personas de pago para cubrir gastos</div></div>
+    </div>
+    <div class="scroll-x"><table class="tabla presu">
+      <thead><tr><th></th><th class="num">Con los apuntados<div class="sub">${A.n} personas · ${A.dePago} pagan</div></th><th class="num">Con lo ya cobrado<div class="sub">${C.n} personas · ${C.dePago} pagan</div></th></tr></thead>
+      <tbody>
+        ${fila('<b>Entradas</b>', euros(A.ingresos), euros(C.ingresos), '', `${precio} € por persona${A.n - A.dePago ? ` · ${A.n - A.dePago} gratis` : ''}`)}
+        ${fila('Alquiler del local', menos(p.local), menos(p.local), '', 'Fijo')}
+        ${fila('DJ', menos(ajustes.dj), menos(ajustes.dj), '', `Entre ${p.dj.min} y ${p.dj.max} €`)}
+        ${fila('Alcohol', menos(A.alcohol), menos(C.alcohol), '', `${A.botellas} botellas × ${euros(A.precioMedio)} de media (con lo cobrado: ${C.botellas})`)}
+        ${fila('Refrescos', menos(A.refrescos), menos(C.refrescos), '', `${euros(p.refrescosPorPersona)} por persona`)}
+        ${fila('Vasos', menos(A.vasos), menos(C.vasos), '', `${euros(p.vasosPorPersona)} por persona · el hielo lo pone el local`)}
+        ${fila('Decoración y entretenimiento', menos(A.deco), menos(C.deco), '', `${ajustes.deco} % de lo que entra`)}
+        ${fila('<b>Gastos totales</b>', '<b>' + menos(A.gastos) + '</b>', '<b>' + menos(C.gastos) + '</b>', 'total')}
+        ${fila('<b>Beneficio</b>', '<b>' + signo(A.beneficio) + '</b>', '<b>' + signo(C.beneficio) + '</b>', 'total')}
+        ${fila(`Para cada organizador <span class="sub">(${socios.length})</span>`, signo(A.beneficio / Math.max(socios.length, 1)), signo(C.beneficio / Math.max(socios.length, 1)), '', `Sin ${esc((p.fueraDelReparto || []).join(', '))}, que no participa`)}
+      </tbody></table></div>
+
+    <h2 style="margin-top:36px">¿Cuánto podemos gastar ya?</h2>
+    <p class="muted" style="margin:8px 0 0;max-width:70ch">Llevamos cobrados <b style="color:var(--ink)">${euros(C.ingresos)}</b>.
+      Quitando el local, el DJ y la bebida para los ${A.n} apuntados, ${libre >= 0
+        ? `quedan <b style="color:var(--ink)">${euros(libre)}</b> libres para decoración, entretenimiento o lo que haga falta.`
+        : `todavía faltan <b style="color:var(--ink)">${euros(-libre)}</b> por cobrar para cubrirlo: conviene esperar antes de gastar en decoración.`}
+      ${A.n > C.n ? `Si pagan los ${A.n - C.n} pendientes entrarán otros ${euros(A.ingresos - C.ingresos)}.` : ''}</p>
+    <p class="muted" style="margin-top:20px;max-width:70ch">Precios del documento de Confisur: ron ${euros(p.precioBotella.ron)}, ginebra ${euros(p.precioBotella.ginebra)}, whisky ${euros(p.precioBotella.whisky)}, vodka ${euros(p.precioBotella.vodka)} la botella. A quien aún no ha elegido (o bebe cerveza o sin alcohol) se le cuenta la media de la compra, ${euros(p.precioBotellaMedio)}. Las cantidades se cambian en config.js; DJ y decoración, aquí arriba (se guardan en este móvil).</p>`;
 }
 
 async function cargar() {

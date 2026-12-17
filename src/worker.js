@@ -227,7 +227,7 @@ export default {
       }).filter(o => o.nombre || o.personas);
       if (gratis) porOrganizador.push({ nombre: 'gratis', personas: gratis, importe: 0 });
       return json({
-        personas: lista.length, soloPagados, porOrganizador,
+        personas: lista.length, soloPagados, porOrganizador, presupuesto: config.presupuesto,
         bebidas: redondear(bebidas), refrescos: redondear(refrescos),
         totales: {
           inscritos: todas.length, pagados, pendientes, sinFormulario, gratis,

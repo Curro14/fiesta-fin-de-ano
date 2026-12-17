@@ -502,3 +502,11 @@ figcaption { color: var(--muted); font-size: var(--step-small); margin-top: 10px
 .cobro select { font: inherit; color: var(--ink); background: var(--surface-2, var(--surface)); border: 1px solid #ffffff22; padding: 4px 8px; }
 .editar-nombre { font: inherit; font-size: var(--step-small); color: var(--muted); background: none; border: 0; padding: 0 0 0 6px; text-decoration: underline; cursor: pointer; }
 .editar-nombre:hover { color: var(--ink); }
+
+/* Presupuesto */
+.ajustes { display: flex; flex-wrap: wrap; gap: 16px 28px; }
+.ajustes .titulo { display: block; color: var(--muted); font-size: var(--step-small); font-weight: 600; margin-bottom: 6px; }
+.tabla.presu tr.total td { border-top: 1px solid #ffffff30; }
+.positivo { color: var(--ok); }
+.negativo { color: var(--bad); }
+.cifra.destacada .positivo, .cifra.destacada .negativo { color: inherit; }

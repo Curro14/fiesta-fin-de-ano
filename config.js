@@ -69,4 +69,26 @@ export default {
 
   // Cada copa de destilado lleva ~1 refresco de 33cl (o 1/6 de botella de 2L)
   refrescoPorCopa: 1,
+
+  // Presupuesto (pestaña "Presupuesto" del panel). Se calcula con los APUNTADOS, no solo con los pagados.
+  // Precios sacados de "Análisis y Presupuesto Fiesta 120 Personas" (Confisur).
+  presupuesto: {
+    local: 1400,                       // alquiler fijo
+    dj: { min: 200, max: 300 },        // lo que intentamos pagarle
+    personasPorBotella: 4,             // botellas de alcohol: 1 cada 4 apuntados
+    // Precio por botella según lo que elige cada invitado
+    // (ron = media de Barceló 1L, Cacique 1L y Legendario de la lista del documento)
+    precioBotella: { ron: 14.29, ginebra: 8.82, whisky: 12.00, vodka: 8.50 },
+    // Para quien no ha elegido destilado aún (o cerveza / sin alcohol): media de la compra del documento
+    // (40 botellas por 479,44 €)
+    precioBotellaMedio: 11.99,
+    // Refrescos (115,61 €) y vasos (22,89 €) del documento, repartidos entre 120 personas.
+    // El hielo lo pone el local, así que no se cuenta.
+    refrescosPorPersona: 0.96,
+    vasosPorPersona: 0.19,
+    // Parte de lo que entra que se aparta para decoración y entretenimiento (se puede cambiar en el panel)
+    decoracionPct: 10,
+    // Organizadores que NO entran en el reparto del beneficio
+    fueraDelReparto: ['Enrique'],
+  },
 };
