@@ -298,9 +298,6 @@ function pintarPresupuesto() {
   const A = cuentas(activos), C = cuentas(pagados);
   const socios = (evento.pago.organizadores || []).map(o => o.nombre).filter(n => !(p.fueraDelReparto || []).includes(n));
 
-  // Cuántas personas de pago hacen falta para cubrir gastos (con la misma proporción de gratis)
-  const porPersona = precio * (1 - ajustes.deco / 100) - p.precioBotellaMedio / p.personasPorBotella - p.refrescosPorPersona - p.vasosPorPersona;
-  const equilibrio = Math.ceil((p.local + ajustes.dj) / porPersona);
   // Lo que se puede gastar ya: lo cobrado menos lo comprometido (local y DJ) y lo que hay que comprar para los apuntados
   const libre = C.ingresos - p.local - ajustes.dj - A.alcohol - A.refrescos - A.vasos;
 
@@ -314,7 +311,6 @@ function pintarPresupuesto() {
       <div class="cifra"><div class="n">${signo(A.beneficio / Math.max(socios.length, 1))}</div><div class="l">Para cada uno (${socios.length}: ${esc(socios.join(', '))})</div></div>
       <div class="cifra"><div class="n">${A.botellas}</div><div class="l">Botellas de alcohol (1 cada ${p.personasPorBotella})</div></div>
       <div class="cifra"><div class="n">${euros(A.deco)}</div><div class="l">Para decoración y entretenimiento</div></div>
-      <div class="cifra"><div class="n">${equilibrio}</div><div class="l">Personas de pago para cubrir gastos</div></div>
     </div>
     <div class="scroll-x"><table class="tabla presu">
       <thead><tr><th></th><th class="num">Con los apuntados<div class="sub">${A.n} personas · ${A.dePago} pagan</div></th><th class="num">Con lo ya cobrado<div class="sub">${C.n} personas · ${C.dePago} pagan</div></th></tr></thead>
