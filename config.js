@@ -32,7 +32,7 @@ export default {
     iban: '',
   },
 
-  // Contraseña del panel de organizador y de la app de la puerta
+  // Contraseña del panel de organizador y de la lista de la puerta
   adminPassword: 'cambiame',
 
   // Aforo máximo (0 = sin límite)
@@ -46,7 +46,7 @@ export default {
     { id: 'ginebra',  nombre: 'Ginebra',          unidad: 'botella 70cl', personasPorBotella: 3 },
     { id: 'whisky',   nombre: 'Whisky',           unidad: 'botella 70cl', personasPorBotella: 3 },
     { id: 'vodka',    nombre: 'Vodka',            unidad: 'botella 70cl', personasPorBotella: 3 },
-    { id: 'cerveza',  nombre: 'Cerveza',          unidad: 'lata/botellín', copasPorUnidad: 1 },
+    { id: 'cerveza',  nombre: 'Cerveza',          unidad: 'lata/botellín', copasPorUnidad: 1, sinRefresco: true }, // se bebe sola: no se elige refresco
     { id: 'sinalcohol', nombre: 'Sin alcohol',    unidad: 'botella 2L',   copasPorUnidad: 8 },
   ],
 

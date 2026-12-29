@@ -1,6 +1,5 @@
 // Web de la fiesta en Cloudflare Workers + D1 (plan gratuito).
 // Las páginas están en /public; aquí va la API y la base de datos.
-import QRCode from 'qrcode';
 import baseConfig from '../config.js';
 
 
@@ -23,6 +22,13 @@ function igual(a, b) {
 const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const codigoAleatorio = () => 'FA-' + [...crypto.getRandomValues(new Uint8Array(4))].map(b => ALFABETO[b % ALFABETO.length]).join('');
+// Una bebida como mucho y su refresco; las que van solas (cerveza) se guardan sin refresco
+function eleccion(b, config) {
+  const ids = (arr, lista) => (Array.isArray(arr) ? arr : []).filter(id => lista.some(x => x.id === id)).slice(0, 1);
+  const bebidas = ids(b.bebidas, config.bebidas);
+  const sola = config.bebidas.find(x => x.id === bebidas[0])?.sinRefresco;
+  return { bebidas, refrescos: sola ? [] : ids(b.refrescos, config.refrescos) };
+}
 const limpiar = (s, max = 120) => String(s || '').trim().slice(0, max);
 
 function configDe(env) {
@@ -87,9 +93,8 @@ export default {
       const palabras = nombre.split(/\s+/).filter(p => p.replace(/[^\p{L}]/gu, '').length >= 2);
       if (palabras.length < 2) return json({ error: 'Pon tu nombre y al menos un apellido.' }, 400);
       if (!/^[+\d][\d\s-]{6,}$/.test(telefono)) return json({ error: 'Pon un teléfono válido.' }, 400);
-      const ids = (arr, lista) => (Array.isArray(arr) ? arr : []).filter(id => lista.some(x => x.id === id));
       // Flujo nuevo: primero nombre, teléfono y Bizum; las bebidas se eligen después de pagar
-      const bebidas = ids(b.bebidas, config.bebidas).slice(0, 1);
+      const { bebidas, refrescos } = eleccion(b, config);
       const tel = telefono.replace(/\D/g, '');
       const repetida = await db.prepare("SELECT token FROM inscripciones WHERE estado != 'cancelado' AND telnorm = ?").bind(tel).first();
       if (repetida) return json({ error: 'Ya hay una inscripción con ese teléfono.', enlace: `/entrada/${repetida.token}` }, 409);
@@ -102,7 +107,7 @@ export default {
           await db.prepare(`INSERT INTO inscripciones (id, token, codigo, nombre, telefono, telnorm, email, bebidas, refrescos, consumo, comentarios, estado, creado)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?)`)
             .bind(crypto.randomUUID(), token, codigo, nombre, telefono, tel, limpiar(b.email, 120),
-              JSON.stringify(bebidas), JSON.stringify(ids(b.refrescos, config.refrescos).slice(0, 1)), config.consumo[1].id,
+              JSON.stringify(bebidas), JSON.stringify(refrescos), config.consumo[1].id,
               limpiar(b.comentarios, 500), new Date().toISOString())
             .run();
           return json({ token, codigo });
@@ -117,7 +122,6 @@ export default {
       const i = fila(await db.prepare('SELECT * FROM inscripciones WHERE token = ?').bind(pathname.split('/').pop()).first());
       if (!i) return json({ error: 'Entrada no encontrada' }, 404);
       const datos = publico(i);
-      if (i.estado === 'pagado' && !datos.faltaFormulario) datos.qr = await QRCode.toString(datos.enlace, { type: 'svg', errorCorrectionLevel: 'M', margin: 1 });
       datos.admin = await esAdmin();
       return json(datos);
     }
@@ -125,15 +129,14 @@ export default {
     let f = /^\/api\/entrada\/([a-f0-9]{32})\/formulario$/.exec(pathname);
     if (f && request.method === 'POST') {
       const b = await cuerpo();
-      const ids = (arr, lista) => (Array.isArray(arr) ? arr : []).filter(id => lista.some(x => x.id === id));
-      const bebidas = ids(b.bebidas, config.bebidas).slice(0, 1);
+      const { bebidas, refrescos } = eleccion(b, config);
       if (!bebidas.length) return json({ error: 'Elige qué vas a beber.' }, 400);
       const i = await db.prepare('SELECT estado FROM inscripciones WHERE token = ?').bind(f[1]).first();
       if (!i) return json({ error: 'Entrada no encontrada' }, 404);
       if (i.estado !== 'pagado') return json({ error: 'Todavía no hemos confirmado tu pago.' }, 409);
       const r = await db.prepare(`UPDATE inscripciones SET bebidas = ?, refrescos = ?, comentarios = ?
         WHERE token = ? AND estado = 'pagado' AND bebidas = '[]'`)
-        .bind(JSON.stringify(bebidas), JSON.stringify(ids(b.refrescos, config.refrescos).slice(0, 1)), limpiar(b.comentarios, 500), f[1]).run();
+        .bind(JSON.stringify(bebidas), JSON.stringify(refrescos), limpiar(b.comentarios, 500), f[1]).run();
       if (!r.meta.changes) return json({ error: 'Este formulario ya está rellenado.' }, 409);
       return json({ ok: true });
     }
@@ -252,32 +255,6 @@ export default {
       return new Response('﻿' + filas.map(f => f.map(esc).join(';')).join('\n'), {
         headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="invitados.csv"' },
       });
-    }
-
-    if (ruta === 'POST /api/puerta/validar') {
-      const s = String((await cuerpo()).valor || '').trim();
-      const t = /\/entrada\/([a-f0-9]{32})/.exec(s) || /^([a-f0-9]{32})$/.exec(s);
-      const i = t
-        ? await db.prepare('SELECT * FROM inscripciones WHERE token = ?').bind(t[1]).first()
-        : await db.prepare('SELECT * FROM inscripciones WHERE codigo = ?').bind('FA-' + s.toUpperCase().replace(/^FA-?/, '')).first();
-      if (!i) return json({ resultado: 'invalida', mensaje: 'Entrada no reconocida' });
-      const base = { nombre: i.nombre, codigo: i.codigo, id: i.id };
-      if (i.estado === 'cancelado') return json({ ...base, resultado: 'invalida', mensaje: 'Inscripción cancelada' });
-      if (i.estado !== 'pagado') return json({ ...base, resultado: 'pendiente', mensaje: 'Pago pendiente' });
-      if (i.bebidas === '[]') return json({ ...base, resultado: 'pendiente', mensaje: 'Pagado, pero falta el formulario de bebida' });
-      const ahora = new Date().toISOString();
-      // Atómico: solo la primera lectura de este QR consigue marcar la entrada
-      const r = await db.prepare('UPDATE inscripciones SET checkinEn = ? WHERE id = ? AND checkinEn IS NULL').bind(ahora, i.id).run();
-      if (!r.meta.changes) {
-        const ya = await db.prepare('SELECT checkinEn FROM inscripciones WHERE id = ?').bind(i.id).first();
-        return json({ ...base, resultado: 'usada', mensaje: 'Esta entrada ya se usó', checkinEn: ya.checkinEn });
-      }
-      return json({ ...base, resultado: 'ok', mensaje: '¡Bienvenido/a!', checkinEn: ahora });
-    }
-
-    if (ruta === 'POST /api/puerta/deshacer') {
-      const r = await db.prepare('UPDATE inscripciones SET checkinEn = NULL WHERE id = ?').bind((await cuerpo()).id || '').run();
-      return r.meta.changes ? json({ ok: true }) : json({ error: 'No existe' }, 404);
     }
 
     return json({ error: 'No encontrado' }, 404);

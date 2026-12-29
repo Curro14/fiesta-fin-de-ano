@@ -22,7 +22,6 @@ const token = location.pathname.split('/').pop();
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nueva = new URLSearchParams(location.search).has('nueva');
 const fondo = '<img class="noche" src="/assets/beautiful-fireworks-night-sky.webp" alt="" width="1024" height="762">';
-const hora = iso => new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 
 function copiar(texto, btn) {
   navigator.clipboard?.writeText(texto).then(() => {
@@ -48,12 +47,12 @@ async function cargar() {
   const e = ev.evento, p = ev.pago;
   let html = fondo;
 
-  if (d.admin) html += `<p class="aviso-org">Estás como organizador. <a href="/puerta">Abrir el control de puerta</a></p>`;
+  if (d.admin) html += `<p class="aviso-org">Estás como organizador. <a href="/puerta">Ver la lista de la puerta</a></p>`;
 
   if (d.estado === 'pagado' && d.faltaFormulario) {
     const linea = (item, grupo) => `<label><input type="radio" name="${grupo}" value="${esc(item.id)}"><span class="marca" aria-hidden="true"></span><span class="nombre">${esc(item.nombre)}</span></label>`;
     html += `
-      <p class="recien">${d.gratis ? '¡Estás invitado' : '¡Pago recibido'}, ${esc(d.nombre.split(' ')[0])}! Último paso: dinos qué bebes y te sale tu entrada.</p>
+      <p class="recien">${d.gratis ? '¡Estás invitado' : '¡Pago recibido'}, ${esc(d.nombre.split(' ')[0])}! Último paso: dinos qué bebes y ya está.</p>
       <form id="form" class="hoja formulario-entrada" novalidate>
         <h2>Tu bebida</h2>
         <div id="error" class="error oculto" role="alert"></div>
@@ -61,7 +60,7 @@ async function cargar() {
           <legend>Qué bebes</legend>
           <div class="carta dos">${ev.bebidas.map(b => linea(b, 'bebidas')).join('')}</div>
         </fieldset>
-        <fieldset class="grupo">
+        <fieldset class="grupo" id="mezcla">
           <legend>Con qué lo mezclas</legend>
           <div class="carta dos">${ev.refrescos.map(b => linea(b, 'refrescos')).join('')}</div>
         </fieldset>
@@ -70,8 +69,8 @@ async function cargar() {
           <textarea id="comentarios" name="comentarios" placeholder="Una marca concreta, una alergia…"></textarea>
         </div>
         <div class="enviar">
-          <button class="btn tinta" id="enviar" type="submit">Ver mi entrada</button>
-          <p class="cierre">Al enviarlo te aparece tu entrada con el QR.</p>
+          <button class="btn tinta" id="enviar" type="submit">Confirmar</button>
+          <p class="cierre">Con esto queda todo listo: te apuntamos en la lista de la puerta.</p>
         </div>
       </form>`;
   } else if (d.estado === 'pagado') {
@@ -86,16 +85,12 @@ async function cargar() {
           </div>
         </div>
         <div class="der">
-          <div class="qr" role="img" aria-label="Código QR de tu entrada">${d.qr}</div>
-          <p class="codigo">${esc(d.codigo)}</p>
-          ${d.checkinEn ? `<p class="usada">Entró a las ${hora(d.checkinEn)}</p>` : ''}
+          <p class="listo">Todo listo</p>
+          <p>Estás en la lista</p>
         </div>
       </article>
       <div class="bajo-boleto">
-        <p><strong>Esta es tu entrada.</strong> Guárdala (haz una captura o pulsa «Guardar como imagen») y enséñala en la puerta de ${esc(e.lugar)} a partir de la 1:30. Es personal y vale para una sola persona.</p>
-        <div class="acciones">
-          <button class="btn papel mini" id="descargar">Guardar como imagen</button>
-        </div>
+        <p><strong>¡Todo ha salido bien, ${esc(d.nombre.split(' ')[0])}!</strong> No tienes que hacer nada más ni enseñar ningún código: en la puerta de ${esc(e.lugar)} da tu nombre, que estás en la lista. Te esperamos en Nochevieja a partir de la 1:30.</p>
       </div>`;
   } else if (d.estado === 'cancelado') {
     html += `<div class="pendiente-wrap"><div class="texto"><h1>Inscripción cancelada</h1><p>Esta entrada ya no vale. Si crees que es un error, escribe a la organización.</p></div></div>`;
@@ -107,8 +102,8 @@ async function cargar() {
           <h1>Ahora, el Bizum</h1>
           <p>Manda ${p.precio} € por Bizum a cualquiera de estos números y pon tu nombre en el concepto.</p>
           ${d.bebidas.length
-            ? `<p>Cuando lo veamos, <strong>te mandamos tu entrada con el QR por WhatsApp</strong>. No tienes que hacer nada más.</p>`
-            : `<p>Cuando lo veamos, <strong>te mandamos por WhatsApp un enlace</strong> para elegir tu bebida. Al rellenarlo te sale tu entrada con el QR.</p>`}
+            ? `<p>Cuando lo veamos, <strong>te lo confirmamos por WhatsApp</strong>. No tienes que hacer nada más.</p>`
+            : `<p>Cuando lo veamos, <strong>te mandamos por WhatsApp un enlace</strong> para elegir tu bebida. Al rellenarlo quedas en la lista de la puerta.</p>`}
         </div>
         <div class="recibo">
           <div class="aviso-grupo" role="note">
@@ -126,8 +121,13 @@ async function cargar() {
 
   $('#app').innerHTML = html;
   document.querySelectorAll('[data-copiar]').forEach(b => b.addEventListener('click', () => copiar(b.dataset.copiar, b)));
-  $('#descargar')?.addEventListener('click', () => descargarQR(d));
   $('#form')?.addEventListener('submit', enviarFormulario);
+  // La cerveza va sola: al marcarla se esconde el refresco y se borra el que hubiera
+  document.querySelectorAll('input[name=bebidas]').forEach(i => i.addEventListener('change', () => {
+    const sola = !!ev.bebidas.find(b => b.id === i.value)?.sinRefresco;
+    $('#mezcla').classList.toggle('oculto', sola);
+    if (sola) document.querySelectorAll('input[name=refrescos]').forEach(x => { x.checked = false; });
+  }));
 }
 
 async function enviarFormulario(evt) {
@@ -156,26 +156,6 @@ async function enviarFormulario(evt) {
   } finally {
     const b = $('#enviar'); if (b) b.disabled = false;
   }
-}
-
-function descargarQR(d) {
-  const svg = new Blob([document.querySelector('.qr svg').outerHTML], { type: 'image/svg+xml' });
-  const img = new Image();
-  img.onload = () => {
-    const c = document.createElement('canvas');
-    c.width = 800; c.height = 1000;
-    const x = c.getContext('2d');
-    x.fillStyle = '#e3e2da'; x.fillRect(0, 0, c.width, c.height);
-    x.fillStyle = '#fff'; x.fillRect(60, 60, 680, 680);
-    x.drawImage(img, 80, 80, 640, 640);
-    x.fillStyle = '#161c1a'; x.textAlign = 'center';
-    x.font = '600 52px Erode, Georgia, serif'; x.fillText(d.codigo, 400, 830);
-    x.font = '36px Erode, Georgia, serif'; x.fillText(d.nombre, 400, 890);
-    x.font = '28px Erode, Georgia, serif'; x.fillText('Fin de Año 2026', 400, 945);
-    const a = document.createElement('a');
-    a.href = c.toDataURL('image/png'); a.download = `entrada-${d.codigo}.png`; a.click();
-  };
-  img.src = URL.createObjectURL(svg);
 }
 
 cargar();

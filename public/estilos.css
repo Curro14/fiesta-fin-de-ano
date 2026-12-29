@@ -377,12 +377,10 @@ figcaption { color: var(--muted); font-size: var(--step-small); margin-top: 10px
 .boleto .izq .copa { color: var(--paper-muted); margin-top: 6px; }
 .boleto .der { width: 330px; padding: 32px 30px; display: grid; justify-items: center; align-content: center; gap: 14px;
   background: var(--paper-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Ccircle cx='7' cy='7' r='3' fill='%23161c1a'/%3E%3C/svg%3E") repeat-y 0 0 / 14px 14px; }
-.boleto .qr { background: #fff; padding: 12px; width: 100%; max-width: 250px; }
-.boleto .qr svg { display: block; width: 100%; height: auto; }
-.boleto .codigo { font-size: var(--step-lead); letter-spacing: .08em; font-variant-numeric: tabular-nums; font-weight: 600; }
-.boleto .usada { background: var(--paper-ink); color: var(--paper); padding: 6px 12px; font-size: var(--step-small); }
+.boleto .der { text-align: center; }
+.boleto .listo { font-size: var(--step-head); font-weight: 500; letter-spacing: -0.03em; line-height: 1; }
 .bajo-boleto { width: min(100%, 920px); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: center; }
-.bajo-boleto p { color: var(--muted); max-width: 46ch; }
+.bajo-boleto p { color: var(--ink); max-width: 46ch; }
 .bajo-boleto .acciones { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .pendiente-wrap { width: min(100%, 920px); display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 4vw, 56px); align-items: start; }
@@ -401,9 +399,8 @@ figcaption { color: var(--muted); font-size: var(--step-small); margin-top: 10px
 .recien { background: var(--accent); color: var(--accent-ink); padding: 14px 18px; width: min(100%, 920px); }
 
 @media (max-width: 760px) {
-  .boleto { grid-template-columns: 1fr; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 340px - var(--muesca)), calc(100% - var(--muesca)) calc(100% - 340px), 100% calc(100% - 340px + var(--muesca)), 100% 100%, 0 100%, 0 calc(100% - 340px + var(--muesca)), var(--muesca) calc(100% - 340px), 0 calc(100% - 340px - var(--muesca))); }
-  .boleto .der { width: auto; height: 340px; background-repeat: repeat-x; }
-  .boleto .qr { max-width: 230px; }
+  .boleto { grid-template-columns: 1fr; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 190px - var(--muesca)), calc(100% - var(--muesca)) calc(100% - 190px), 100% calc(100% - 190px + var(--muesca)), 100% 100%, 0 100%, 0 calc(100% - 190px + var(--muesca)), var(--muesca) calc(100% - 190px), 0 calc(100% - 190px - var(--muesca))); }
+  .boleto .der { width: auto; height: 190px; background-repeat: repeat-x; }
   .pendiente-wrap { grid-template-columns: 1fr; }
 }
 
@@ -467,20 +464,21 @@ figcaption { color: var(--muted); font-size: var(--step-small); margin-top: 10px
 .acceso label { display: block; font-weight: 600; margin-bottom: 8px; }
 .acceso .btn { width: 100%; margin-top: 16px; }
 
-/* Puerta */
-#lector { width: 100%; max-width: 520px; margin: 0 auto; overflow: hidden; background: #000; }
-#lector video { display: block; }
-.resultado { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; z-index: 50; }
-.resultado.visible { display: flex; animation: aparece .18s var(--ease-out); }
-@keyframes aparece { from { opacity: 0; transform: scale(.98); } }
-.resultado.ok { background: #1f6b4a; }
-.resultado.usada { background: #8a5a1c; }
-.resultado.pendiente { background: #6e5a14; }
-.resultado.invalida { background: #8f2f2a; }
-.resultado .titulo { font-size: var(--step-display); font-weight: 500; letter-spacing: -0.03em; line-height: .9; }
-.resultado .nombre { font-size: var(--step-head); margin-top: 20px; line-height: 1; }
-.resultado .detalle { margin-top: 14px; opacity: .9; }
-.resultado .botones { display: flex; gap: 10px; margin-top: 40px; flex-wrap: wrap; justify-content: center; }
+/* Lista de la puerta (pensada para imprimir) */
+.lista-puerta { columns: 2; column-gap: 40px; list-style: none; margin: 0; padding: 0; }
+.lista-puerta li { break-inside: avoid; display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid #ffffff1c; }
+.lista-puerta li::before { content: ''; flex: none; width: 16px; height: 16px; border: 1.5px solid currentColor; }
+.lista-puerta li.no { display: none; }
+@media (max-width: 560px) { .lista-puerta { columns: 1; } }
+@media print {
+  html, body { background: #fff !important; color: #000 !important; }
+  .no-imprimir { display: none !important; }
+  .app { padding: 0; max-width: none !important; }
+  .app .panel { background: none; padding: 0; }
+  .app .muted { color: #000; }
+  .lista-puerta { columns: 2; }
+  .lista-puerta li, .lista-puerta li.no { display: flex; padding: 5px 0; border-color: #bbb; }
+}
 .muted { color: var(--muted); }
 
 /* Formulario de bebida en la página personal (después de pagar) */

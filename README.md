@@ -1,14 +1,14 @@
-# 🎉 Fiesta de Fin de Año — inscripciones, bebidas y entradas QR
+# 🎉 Fiesta de Fin de Año — inscripciones, bebidas y lista de la puerta
 
 ## Cómo funciona
 
 1. **El invitado** entra en la web y pone solo su nombre y teléfono.
 2. Le sale una página con los Bizums de los organizadores y el importe (30 €). Pone su nombre en el concepto; si van en grupo, un solo Bizum para todos con los nombres (o por WhatsApp).
 3. El organizador que lo recibe entra al **panel** (`/admin`) y pulsa **Marcar pagado y enviar formulario**: se abre WhatsApp con el mensaje ya escrito («hemos recibido tu pago, entra aquí y dinos qué vas a beber» + enlace). Solo hay que darle a Enviar.
-4. En ese enlace elige su bebida y, al enviarlo, le aparece su **entrada con QR**, que puede guardar como imagen. Hasta que no rellena el formulario no hay QR (y la puerta lo marca como pendiente).
+4. En ese enlace elige su bebida y, al enviarlo, le aparece la confirmación de que todo ha salido bien. La cerveza va sola: al marcarla no se elige refresco (`sinRefresco` en config.js).
 
 Las personas que se apuntaron antes de este cambio ya eligieron bebida al inscribirse: con ellas el botón sigue siendo **Marcar pagado y enviar entrada**, como antes.
-5. **En la puerta**, abres `/puerta` en el móvil, activas la cámara y escaneas. Pantalla verde = adelante; naranja = ya usada; roja = no válida. Si no lee el QR, se escribe el código `FA-XXXX`.
+5. **En la puerta**, no hay QR: el portero tiene una lista con los nombres. Sale en `/puerta` (con la contraseña del panel), por orden alfabético y lista para imprimir. Solo aparecen los pagados y los que vienen gratis.
 
 El panel también te calcula la **lista de la compra** (botellas, refrescos, hielo y vasos) y te deja exportar los invitados a Excel.
 
@@ -17,9 +17,9 @@ El panel también te calcula la **lista de la compra** (botellas, refrescos, hie
 | Página | Para quién |
 |---|---|
 | `/` | Formulario de inscripción (el enlace que compartes) |
-| `/entrada/…` | Página personal de cada invitado con su pago y su QR |
+| `/entrada/…` | Página personal de cada invitado con su pago y su confirmación |
 | `/admin` | Tu panel: pagos, invitados, lista de la compra |
-| `/puerta` | Escáner de entradas para el día de la fiesta |
+| `/puerta` | Lista de nombres para el portero, para imprimir |
 
 ## Personalizar
 
@@ -47,13 +47,11 @@ Los datos se guardan en un fichero, así que el servidor necesita un **disco per
 4. **Settings → Volumes → Add volume** con ruta de montaje `/data`.
 5. **Settings → Networking → Generate domain**. Ese es el enlace que mandas al grupo.
 
-Alternativas: Render (con disco de pago) o Fly.io (con volumen). La web tiene que ir por **https** para que la cámara de la puerta funcione — todas estas plataformas lo ponen solas.
+Alternativas: Render (con disco de pago) o Fly.io (con volumen).
 
 ## Consejos para el día
 
-- Prueba `/puerta` con una entrada tuya antes de la fiesta y da permiso a la cámara.
-- Ten el brillo del móvil alto y pide a los invitados que suban el brillo al enseñar el QR.
-- Varias personas pueden controlar la puerta a la vez con la misma contraseña.
+- Imprime la lista de `/puerta` lo más tarde posible: quien pague después no sale en el papel.
 - Exporta el CSV de vez en cuando como copia de seguridad.
 
 ## Despliegue automático (GitHub → Cloudflare)
