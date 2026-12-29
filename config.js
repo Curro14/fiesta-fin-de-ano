@@ -42,10 +42,10 @@ export default {
   // Lista de la compra: los destilados se calculan a 1 botella por cada "personasPorBotella";
   // el resto, con "copasPorUnidad".
   bebidas: [
-    { id: 'ron',      nombre: 'Ron',              unidad: 'botella 70cl', personasPorBotella: 3 },
-    { id: 'ginebra',  nombre: 'Ginebra',          unidad: 'botella 70cl', personasPorBotella: 3 },
-    { id: 'whisky',   nombre: 'Whisky',           unidad: 'botella 70cl', personasPorBotella: 3 },
-    { id: 'vodka',    nombre: 'Vodka',            unidad: 'botella 70cl', personasPorBotella: 3 },
+    { id: 'ron',      nombre: 'Ron',              unidad: 'botella 70cl', personasPorBotella: 4 },
+    { id: 'ginebra',  nombre: 'Ginebra',          unidad: 'botella 70cl', personasPorBotella: 4 },
+    { id: 'whisky',   nombre: 'Whisky',           unidad: 'botella 70cl', personasPorBotella: 4 },
+    { id: 'vodka',    nombre: 'Vodka',            unidad: 'botella 70cl', personasPorBotella: 4 },
     { id: 'cerveza',  nombre: 'Cerveza',          unidad: 'lata/botellín', copasPorUnidad: 1, sinRefresco: true }, // se bebe sola: no se elige refresco
     { id: 'sinalcohol', nombre: 'Sin alcohol',    unidad: 'botella 2L',   copasPorUnidad: 8 },
   ],
