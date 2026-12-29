@@ -69,7 +69,7 @@
           </div>
         </div>
         <div id="compra"></div>
-        <p class="muted" style="margin-top:20px;max-width:70ch">Ron, ginebra, whisky y vodka: una botella por cada 3 personas que lo han elegido, redondeando hacia arriba. Las botellas concretas que piden están en los comentarios de la pestaña Invitados. El hielo lo pone el local.</p>
+        <p class="muted" style="margin-top:20px;max-width:70ch">Ron, ginebra, whisky y vodka: una botella por cada 3 personas que lo han elegido, redondeando hacia arriba. Las marcas y peticiones concretas están en los comentarios de aquí arriba y no se suman solas a las cantidades. El hielo lo pone el local.</p>
       </div>
 
       <div id="tab-presupuesto" class="panel oculto">
@@ -220,6 +220,8 @@ $('#filas').addEventListener('change', async e => {
 async function cargarResumen() {
   const todos = document.querySelector('input[name=base]:checked').value;
   const r = await api('/api/admin/resumen?todos=' + todos);
+  // Si han cambiado el filtro mientras cargaba, esta respuesta ya no vale (la nueva viene detrás)
+  if (document.querySelector('input[name=base]:checked').value !== todos) return;
   const t = r.totales;
   presu = r.presupuesto;
   pintarPresupuesto();
@@ -237,6 +239,14 @@ async function cargarResumen() {
     `<tr><td><b>${esc(b.nombre)}</b></td><td class="num">${b.personas}</td><td class="num">${b.copas}</td><td class="num"><b>${b.unidades}</b> <span class="sub">× ${esc(b.unidad)}${b.personasPorBotella ? ` · 1 cada ${b.personasPorBotella} personas` : ''}</span></td></tr>`).join('');
   const filasR = r.refrescos.filter(b => b.personas).map(b =>
     `<tr><td><b>${esc(b.nombre)}</b></td><td class="num">${b.personas}</td><td class="num">${b.copas}</td><td class="num"><b>${b.latas}</b> <span class="sub">latas, o ${b.botellas2L} de 2 L</span></td></tr>`).join('');
+  // Comentarios de las mismas personas que cuentan en la lista (solo pagados o también pendientes)
+  const conComentario = lista
+    .filter(i => (i.estado === 'pagado' || (todos === '1' && i.estado === 'pendiente')) && i.comentarios?.trim())
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  const filasC = conComentario.map(i => {
+    const bebe = [...i.bebidas.map(id => nombreDe(evento.bebidas, id)), ...i.refrescos.map(id => nombreDe(evento.refrescos, id))].join(' con ');
+    return `<tr><td><b>${esc(i.nombre)}</b><div class="sub">${esc(bebe || 'Sin elegir')}</div></td><td style="white-space:pre-line;overflow-wrap:anywhere">${esc(i.comentarios.trim())}</td></tr>`;
+  }).join('');
   $('#compra').innerHTML = r.personas === 0
     ? '<p class="muted">Aún no hay invitados con este filtro.</p>'
     : `<p class="muted" style="margin:8px 0 12px">Calculado para <b style="color:var(--ink)">${r.personas}</b> persona${r.personas > 1 ? 's' : ''}.</p>
@@ -249,7 +259,9 @@ async function cargarResumen() {
       <h2 style="margin-top:36px">Y además</h2>
       <table class="tabla"><tbody>
         <tr><td>Vasos</td><td class="num"><b>${r.personas * 3}</b> <span class="sub">3 por persona</span></td></tr>
-      </tbody></table>`;
+      </tbody></table>
+      ${filasC ? `<h2 style="margin-top:36px">Comentarios de la gente (${conComentario.length})</h2>
+      <table class="tabla"><thead><tr><th style="width:34%">Invitado</th><th>Comentario</th></tr></thead><tbody>${filasC}</tbody></table>` : ''}`;
 }
 
 // ---------- Presupuesto ----------
