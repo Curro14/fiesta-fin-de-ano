@@ -42,10 +42,10 @@ export default {
   // Lista de la compra: los destilados se calculan a 1 botella por cada "personasPorBotella";
   // el resto, con "copasPorUnidad".
   bebidas: [
-    { id: 'ron',      nombre: 'Ron',              unidad: 'botella 70cl', personasPorBotella: 4 },
-    { id: 'ginebra',  nombre: 'Ginebra',          unidad: 'botella 70cl', personasPorBotella: 4 },
-    { id: 'whisky',   nombre: 'Whisky',           unidad: 'botella 70cl', personasPorBotella: 4 },
-    { id: 'vodka',    nombre: 'Vodka',            unidad: 'botella 70cl', personasPorBotella: 4 },
+    { id: 'ron',      nombre: 'Ron',              unidad: 'botella 70cl', personasPorBotella: 3 },
+    { id: 'ginebra',  nombre: 'Ginebra',          unidad: 'botella 70cl', personasPorBotella: 3 },
+    { id: 'whisky',   nombre: 'Whisky',           unidad: 'botella 70cl', personasPorBotella: 3 },
+    { id: 'vodka',    nombre: 'Vodka',            unidad: 'botella 70cl', personasPorBotella: 3 },
     { id: 'cerveza',  nombre: 'Cerveza',          unidad: 'lata/botellín', copasPorUnidad: 1, sinRefresco: true }, // se bebe sola: no se elige refresco
     { id: 'sinalcohol', nombre: 'Sin alcohol',    unidad: 'botella 2L',   copasPorUnidad: 8 },
   ],
@@ -74,7 +74,7 @@ export default {
   presupuesto: {
     local: 1400,                       // alquiler fijo
     dj: { min: 200, max: 300 },        // lo que intentamos pagarle
-    personasPorBotella: 4,             // botellas de alcohol: 1 cada 4 apuntados
+    personasPorBotella: 3,             // botellas de alcohol: 1 cada 3 apuntados
     // Precio por botella según lo que elige cada invitado
     // (ron = media de Barceló 1L, Cacique 1L y Legendario de la lista del documento)
     precioBotella: { ron: 14.29, ginebra: 8.82, whisky: 12.00, vodka: 8.50 },
